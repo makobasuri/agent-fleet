@@ -1,0 +1,10 @@
+# Independent project directories — each manages its own repo
+/fantasy-shop/
+/passive-income/
+/schatzsuche-geburtstag/
+/trading-agent/
+
+# OS / editor junk
+.DS_Store
+Thumbs.db
+*.swp
