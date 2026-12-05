@@ -41,7 +41,8 @@ in this workspace or its subdirectories.
 
 ## Noise / power
 
-- Fan spikes come from prefill. `-ub 128` in the server invoke softens them
-  (slower long-prompt processing, barely affects generation, frees VRAM).
+- Fan spikes come from prefill. `-ub 256` in the server invoke softens them
+  (drop to `-ub 128` for quieter still; slower long-prompt processing, barely
+  affects generation, frees VRAM).
 - Hard cap, host-side: `sudo nvidia-smi -pl <watts>` (check allowed range with
   `nvidia-smi -q -d POWER`). Resets on reboot; persist via startup script if desired.
