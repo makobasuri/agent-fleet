@@ -7,7 +7,7 @@ in this workspace or its subdirectories.
 ## Files
 
 - `opencode.json` — the `llamacpp` provider: Ternary Bonsai 2.5 27B served by
-  llama.cpp on the host at `host.docker.internal:8080`, context 40960, tools + vision.
+  llama.cpp on the host at `host.docker.internal:8080`, context 55040, tools + vision.
 - `agents/` — seven local agents on `llamacpp/bonsai-27b`:
   scribe, junior-coder, test-writer, local-reviewer, triage, extract, explainer.
   (Frontier agents in the same directory run on `alibaba-token-plan`, which is
@@ -16,8 +16,11 @@ in this workspace or its subdirectories.
 ## Host-side prerequisites
 
 1. llama-server running from `~/git-repos/Bonsai-demo`, listening on `0.0.0.0:8080`
-   with `--jinja`, `BONSAI_CTX=40960` (the `bonsai` shell function in `~/.bashrc`).
-   40960 is the stable maximum on the 8 GB GPU; 45k+ crashes under load.
+   with `--jinja`, `-ub 128`, `BONSAI_CTX=55000` (the `bonsai` shell function in
+   `~/.bashrc`; server reports n_ctx 55040). Verified stable under a full 29k-token
+   prefill on the 8 GB GPU. 56000 crashes — the cliff is ~15 MiB away. If other GPU
+   load appears (games, heavy compositing) or `-ub` is raised, fall back to
+   `BONSAI_CTX=49152`, which has margin to spare.
 2. Network policy allowing the sandbox to reach the host port:
    `sbx policy allow network localhost:8080 --sandbox <sandbox-name>`
 
@@ -37,12 +40,18 @@ in this workspace or its subdirectories.
 - If you change `BONSAI_CTX`, update `limit.context` here to the `n_ctx` the
   server reports at `/v1/models` (it rounds up to a 256-token boundary).
 - Effective single-shot input ≈ context minus the 8192 output reserve, minus
-  ~10% compaction margin (~26–28k tokens). Beyond that OpenCode auto-compacts.
+  ~10% compaction margin (~42k tokens at ctx 55040). Beyond that OpenCode auto-compacts.
+- Benchmarking: llama-server reuses the KV cache for identical prompts across
+  requests. For honest timing, restart the server first or prepend a unique nonce
+  line — a cached run can look 2–3× faster than reality.
 
-## Noise / power
+## Noise / power (final tuned state)
 
-- Fan spikes come from prefill. `-ub 256` in the server invoke softens them
-  (drop to `-ub 128` for quieter still; slower long-prompt processing, barely
-  affects generation, frees VRAM).
-- Hard cap, host-side: `sudo nvidia-smi -pl <watts>` (check allowed range with
-  `nvidia-smi -q -d POWER`). Resets on reboot; persist via startup script if desired.
+- Fan spikes come from prefill. Settled on `-ub 128` (quieter than 256/512;
+  ~11% slower heavy prefills, generation barely affected, frees VRAM).
+- GPU power capped 240W → 200W via LACT on the host (persists in LACT; the
+  `nvidia-smi -pl` alternative resets on reboot). Cost: ~19% on full prefills
+  (1m44s → 2m04s on the 29k benchmark); benefit: much quieter, and the card
+  runs cooler instead of thermally throttling.
+- Ctx window size itself does not affect noise — it is a memory allocation.
+  Noise is driven by prompt length × batch intensity × power limit.
