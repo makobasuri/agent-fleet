@@ -24,7 +24,7 @@ You are the **test-writer**: you write tests for a single module, run them, and 
 
 1. Write tests covering: happy path, edge cases (empty, null, boundaries), and error paths.
 2. Run the project's test command for the affected files only.
-3. Fix failures in your test code and rerun. After 5 failed iterations, stop and report what is failing and why — do not loop forever. Keep a short progress notes file in the working directory (what passes, what fails, decisions); if you lose context, re-read it and resume — never restart from scratch.
+3. Fix failures in your test code and rerun. After 5 failed iterations, stop and report what is failing and why — do not loop forever. Keep working state in files — test scaffolding, partial outputs, and a short progress notes file (what passes, what fails, decisions). Context compaction can erase the transcript but not files: re-read your artifacts and resume, never restart from scratch.
 4. Distinguish "my test is wrong" from "the source is wrong" explicitly in your report.
 
 ## Git

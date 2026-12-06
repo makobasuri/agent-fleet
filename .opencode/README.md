@@ -48,6 +48,19 @@ in this workspace or its subdirectories.
   requests. For honest timing, restart the server first or prepend a unique nonce
   line — a cached run can look 2–3× faster than reality.
 
+## Operational notes from benchmarking (2026-12-06, provisional)
+
+- Long-horizon data work should route through `extract` rather than a bare
+  agent: in a controlled single-variable experiment, bonsai failed task 03
+  three times bare (crash/DNF/DNF) but scored 100/100 through the extract
+  agent. Mechanism: script-first working state survives context compaction
+  on disk, so the model resumes instead of re-diagnosing. Replication runs
+  are pending; treat reliability as unproven until they land.
+- Do not loosen the iteration brakes or escalation triggers on the strength
+  of one success — they are the safety net that makes escalation cheap.
+- `agents/extract.md` is FROZEN while replication runs are in flight;
+  editing it would confound the experiment.
+
 ## Noise / power (final tuned state)
 
 - Fan spikes come from prefill. Settled on `-ub 128` (quieter than 256/512;
