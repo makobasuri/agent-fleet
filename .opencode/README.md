@@ -39,8 +39,11 @@ in this workspace or its subdirectories.
   simplify the config to match).
 - If you change `BONSAI_CTX`, update `limit.context` here to the `n_ctx` the
   server reports at `/v1/models` (it rounds up to a 256-token boundary).
-- Effective single-shot input ≈ context minus the 8192 output reserve, minus
-  ~10% compaction margin (~42k tokens at ctx 55040). Beyond that OpenCode auto-compacts.
+- Effective single-shot input ≈ context minus the output reserve, minus
+  ~10% compaction margin. With `limit.output` 12288 (raised from 8192 on
+  2026-12-06 so compaction summaries can finish — the 8192 reserve caused
+  `compaction.failed` on a long benchmark run): ~37k tokens at ctx 55040.
+  Beyond that OpenCode auto-compacts.
 - Benchmarking: llama-server reuses the KV cache for identical prompts across
   requests. For honest timing, restart the server first or prepend a unique nonce
   line — a cached run can look 2–3× faster than reality.

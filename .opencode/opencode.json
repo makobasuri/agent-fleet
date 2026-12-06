@@ -22,7 +22,7 @@
           },
           "limit": {
             "context": 55040,
-            "output": 8192
+            "output": 12288
           }
         }
       }
