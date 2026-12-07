@@ -20,8 +20,10 @@ in this workspace or its subdirectories.
    BONSAI_MMPROJ_CPU=1 BONSAI_SPECULATIVE=0` (server reports n_ctx 65024).
    Flash attention freed the VRAM that q4_0 KV at 65k needs; without `-fa`,
    even 57k OOMs. Historical note: at f16/q8_0 KV the cliff was ~56000 on the
-   8 GB GPU. If other GPU load appears (games, heavy compositing), fall back
-   to a smaller BONSAI_CTX (e.g. 55000) — the margin is thin again at 65k.
+   8 GB GPU. Operating choice (2026-12-07): no concurrent GPU-heavy apps
+   (games, compositing) while the server runs — the 65k margin is
+   intentionally thin. If other GPU load must appear, drop BONSAI_CTX
+   (e.g. 55000) first.
 2. Network policy allowing the sandbox to reach the host port:
    `sbx policy allow network localhost:8080 --sandbox <sandbox-name>`
 
