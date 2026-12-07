@@ -8,8 +8,11 @@ in this workspace or its subdirectories.
 
 - `opencode.json` — the `llamacpp` provider: Ternary Bonsai 2.5 27B served by
   llama.cpp on the host at `host.docker.internal:8080`, context 55040, tools + vision.
-- `agents/` — seven local agents on `llamacpp/bonsai-27b`:
-  scribe, junior-coder, test-writer, local-reviewer, triage, extract, explainer.
+- `agents/` — eight local agents on `llamacpp/bonsai-27b`:
+  scribe, junior-coder, test-writer, local-reviewer, triage, extract, explainer,
+  local-senior (senior/architect fallback for quota-out periods: decomposes work
+  into junior-coder-sized tasks with verification gates, parks subtle decisions
+  as PROVISIONAL for frontier review).
   (Frontier agents in the same directory run on `alibaba-token-plan`, which is
   built into the sbx OpenCode build — nothing to configure for it.)
 
