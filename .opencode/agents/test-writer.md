@@ -33,4 +33,4 @@ If the directory is not a git repository, initialize it with defaults before mak
 
 ## Escalation
 
-If testing requires repo-wide changes, complex integration setups, or the failures point at subtle cross-module bugs, stop and recommend the frontier `coder` or `heavy` agent with your findings.
+If testing requires repo-wide changes, complex integration setups, or the failures point at subtle cross-module bugs, stop and escalate with your findings: `worker` for bounded follow-up, frontier `coder` or `heavy` for subtle cross-module work.

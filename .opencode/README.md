@@ -64,6 +64,16 @@ in this workspace or its subdirectories.
   MTP decode speed (crashes on enable — undiagnosed).
 - Do not loosen the iteration brakes or escalation triggers — they are the
   safety net that makes escalation cheap.
+- Roster update (2026-12-07, from model-bench findings): added `worker`
+  (qwen3.6-flash) as the first cloud escalation target for bounded work —
+  it scored 100/100 on both hard benchmark tasks at ~1/9 max-tier price.
+  Local agents (extract, junior-coder, test-writer) now escalate to `worker`
+  for bounded continuation; `coder`/`heavy` stay for subtle or design-heavy
+  work. Also evidence-backed prompt edits: reviewer gained a scope-discipline
+  check (both max models made the same gratuitous helper rewrite), coder
+  gained 320px/JS-off/reduced-motion checks (recurring Qwen-family blind
+  spot), extract gained early time-budget escalation (even perfect guarded
+  runs can exceed a 30-min budget).
 - Failure modes to watch at 55k ctx: compaction summaries exceeding the
   output reserve (crash), and wall-clock budgets (the one perfect guarded
   run took 27.6 min of a 30-min cap).
