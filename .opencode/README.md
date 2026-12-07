@@ -48,18 +48,20 @@ in this workspace or its subdirectories.
   requests. For honest timing, restart the server first or prepend a unique nonce
   line — a cached run can look 2–3× faster than reality.
 
-## Operational notes from benchmarking (2026-12-06, provisional)
+## Operational notes from benchmarking (2026-12-06/07)
 
-- Long-horizon data work should route through `extract` rather than a bare
-  agent: in a controlled single-variable experiment, bonsai failed task 03
-  three times bare (crash/DNF/DNF) but scored 100/100 through the extract
-  agent. Mechanism: script-first working state survives context compaction
-  on disk, so the model resumes instead of re-diagnosing. Replication runs
-  are pending; treat reliability as unproven until they land.
-- Do not loosen the iteration brakes or escalation triggers on the strength
-  of one success — they are the safety net that makes escalation cheap.
-- `agents/extract.md` is FROZEN while replication runs are in flight;
-  editing it would confound the experiment.
+- Long-horizon data work: the `extract` agent's guardrails raised bonsai's
+  T03 ceiling from "never correct bare" (0/3) to one perfect 100/100 solve —
+  but replication went **1/3** (one compaction-summary crash, one timeout
+  with partial output). Mechanism that worked: script-first working state
+  survives compaction on disk. **Routing: keep cloud escalation as the
+  default for long-horizon tasks; local-with-guardrails is an option for
+  batch-tolerant, retryable work, not a dependable replacement.**
+- Do not loosen the iteration brakes or escalation triggers — they are the
+  safety net that makes escalation cheap.
+- Failure modes to watch at 55k ctx: compaction summaries exceeding the
+  output reserve (crash), and wall-clock budgets (the one perfect guarded
+  run took 27.6 min of a 30-min cap).
 
 ## Noise / power (final tuned state)
 
