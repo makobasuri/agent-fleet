@@ -16,11 +16,12 @@ in this workspace or its subdirectories.
 ## Host-side prerequisites
 
 1. llama-server running from `~/git-repos/Bonsai-demo`, listening on `0.0.0.0:8080`
-   with `--jinja`, `-ub 128`, `BONSAI_CTX=55000` (the `bonsai` shell function in
-   `~/.bashrc`; server reports n_ctx 55040). Verified stable under a full 29k-token
-   prefill on the 8 GB GPU. 56000 crashes — the cliff is ~15 MiB away. If other GPU
-   load appears (games, heavy compositing) or `-ub` is raised, fall back to
-   `BONSAI_CTX=49152`, which has margin to spare.
+   with `--jinja`, `-b 128`, `-fa`, `BONSAI_CTX=65000 BONSAI_KV4=1
+   BONSAI_MMPROJ_CPU=1 BONSAI_SPECULATIVE=0` (server reports n_ctx 65024).
+   Flash attention freed the VRAM that q4_0 KV at 65k needs; without `-fa`,
+   even 57k OOMs. Historical note: at f16/q8_0 KV the cliff was ~56000 on the
+   8 GB GPU. If other GPU load appears (games, heavy compositing), fall back
+   to a smaller BONSAI_CTX (e.g. 55000) — the margin is thin again at 65k.
 2. Network policy allowing the sandbox to reach the host port:
    `sbx policy allow network localhost:8080 --sandbox <sandbox-name>`
 
@@ -42,8 +43,8 @@ in this workspace or its subdirectories.
 - Effective single-shot input ≈ context minus the output reserve, minus
   ~10% compaction margin. With `limit.output` 12288 (raised from 8192 on
   2026-12-06 so compaction summaries can finish — the 8192 reserve caused
-  `compaction.failed` on a long benchmark run): ~37k tokens at ctx 55040.
-  Beyond that OpenCode auto-compacts.
+  `compaction.failed` on a long benchmark run): ~46k tokens at ctx 65024
+  (~37k at the old 55040). Beyond that OpenCode auto-compacts.
 - Benchmarking: llama-server reuses the KV cache for identical prompts across
   requests. For honest timing, restart the server first or prepend a unique nonce
   line — a cached run can look 2–3× faster than reality.
