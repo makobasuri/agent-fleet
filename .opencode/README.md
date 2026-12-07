@@ -54,12 +54,14 @@ in this workspace or its subdirectories.
 ## Operational notes from benchmarking (2026-12-06/07)
 
 - Long-horizon data work: the `extract` agent's guardrails raised bonsai's
-  T03 ceiling from "never correct bare" (0/3) to one perfect 100/100 solve —
-  but replication went **1/3** (one compaction-summary crash, one timeout
-  with partial output). Mechanism that worked: script-first working state
-  survives compaction on disk. **Routing: keep cloud escalation as the
-  default for long-horizon tasks; local-with-guardrails is an option for
-  batch-tolerant, retryable work, not a dependable replacement.**
+  T03 ceiling from "never correct bare" (0/3) to perfect solves — but
+  reliability is budget-bound: at 55k guarded 1/3 perfect; at 65k (via -fa)
+  zero crashes, 2/3 perfect deliverables, only 1/3 self-terminated inside
+  30 min. Mechanism that works: script-first working state survives
+  compaction on disk. **Routing: keep cloud escalation as the default for
+  long-horizon tasks; local-with-guardrails suits batch-tolerant work with
+  generous time budgets (45-60 min) or retry semantics.** Remaining lever:
+  MTP decode speed (crashes on enable — undiagnosed).
 - Do not loosen the iteration brakes or escalation triggers — they are the
   safety net that makes escalation cheap.
 - Failure modes to watch at 55k ctx: compaction summaries exceeding the
