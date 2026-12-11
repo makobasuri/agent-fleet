@@ -6,8 +6,11 @@ in this workspace or its subdirectories.
 
 ## Files
 
-- `opencode.json` — the `llamacpp` provider: Ternary Bonsai 2.5 27B served by
-  llama.cpp on the host at `host.docker.internal:8080`, context 55040, tools + vision.
+- `opencode.json` — two local providers: `llamacpp` (Ternary Bonsai 2.5 27B,
+  llama.cpp on the host at `host.docker.internal:8080`, context 65024, tools + vision)
+  and `strata` (Qwen4-35B-A3B UD-IQ4_XS, Strata on the host at
+  `host.docker.internal:8081`, context 131072, tools + reasoning). Only one server
+  runs at a time (8 GB VRAM) — see [Strata / Qwen4](#strata--qwen4-second-local-model).
 - `agents/` — eight local agents on `llamacpp/bonsai-27b`:
   scribe, junior-coder, test-writer, local-reviewer, triage, extract, explainer,
   local-senior (senior/architect fallback for quota-out periods: decomposes work
@@ -30,6 +33,46 @@ in this workspace or its subdirectories.
 2. Network policy allowing the sandbox to reach the host port:
    `sbx policy allow network localhost:8080 --sandbox <sandbox-name>`
 
+## Strata / Qwen4 (second local model)
+
+Added 2026-12-11. The `strata` provider serves Qwen4-35B-A3B (UD-IQ4_XS) through
+Strata's OpenAI-compatible API on the host at `host.docker.internal:8081`, context
+131072 (128K), tools + reasoning (`reasoning_content`). Bonsai stays on `llamacpp`
+at :8080. The eight local agents still run on `llamacpp/bonsai-27b` (unchanged).
+
+**One server at a time.** Bonsai (~7.4 GiB VRAM) and Strata Qwen4 (~6 GiB) cannot
+both fit the 8 GB card. Switch by stopping one and starting the other; the opencode
+model picker lists both (`llamacpp/bonsai-27b`, `strata/qwen4-35b-a3b-ud-iq4_xs`).
+Distinct ports mean each provider maps to its own server — a down server gives a
+clear connection-refused, not a wrong-model answer.
+
+Host prerequisites for Strata:
+1. Launch on **8081** (not 8080, to avoid colliding with Bonsai), single slot, with
+   the browsing VRAM reserve:
+   ```sh
+   strata launch --model ud-iq4_xs --family qwen4-35b-a3b --context 128k \
+     --vision cpu --parallel 1 --vram-elastic --vram-reserve-mib 1536 \
+     --port 8081 --access local
+   ```
+   Read the startup log: experts must be **resident in RAM** (not SSD-streamed) and
+   the engram on SSD. If it falls into low-RAM/SSD-streaming mode, drop to a lighter
+   pack (`--model ud-iq3_xxs`, or Compact). `--tune quick` measures settings on this
+   machine; `terminal/tools/strata_bench.py` benchmarks.
+2. Network policy: `sbx policy allow network localhost:8081 --sandbox my-opencode`
+3. Verify: `opencode models | grep strata`, then (with Strata up)
+   `opencode run --model strata/qwen4-35b-a3b-ud-iq4_xs "ping"`.
+
+Notes:
+- The Strata-generated `compaction.buffer` (60548) was deliberately **omitted** — it
+  is tuned for 128K and would break Bonsai's 65K compaction. No top-level default
+  `model` is set, so neither provider is forced; pick per session.
+- Bonsai MTP (`BONSAI_SPECULATIVE=1`) **crashes on enable** on this box (undiagnosed)
+  — keep it 0. Strata's MTP sidecar is separate and on by default.
+- `--vram-elastic` hands VRAM to the browser live while serving:
+  `POST /v1/vram {"reserve_mib":1536}` (reclaim full speed with `{"reserve_mib":0}`).
+- For host-side opencode (not the sandbox), use `127.0.0.1:8081` instead of
+  `host.docker.internal:8081`.
+
 ## Restore after sandbox recreation
 
 1. Start the server on the host: `bonsai`
@@ -37,6 +80,7 @@ in this workspace or its subdirectories.
 3. Nothing else — this config and the agents load automatically. Verify:
    `opencode models | grep llamacpp` then
    `opencode run --model llamacpp/bonsai-27b "ping"`
+   For Qwen4 instead: start Strata on :8081 and allow `localhost:8081` (see above).
 
 ## Gotchas
 
