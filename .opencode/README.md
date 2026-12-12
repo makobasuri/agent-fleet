@@ -9,7 +9,7 @@ in this workspace or its subdirectories.
 - `opencode.json` — two local providers: `llamacpp` (Ternary Bonsai 2.5 27B,
   llama.cpp on the host at `host.docker.internal:8080`, context 65024, tools + vision)
   and `strata` (Qwen4-35B-A3B UD-IQ4_XS, Strata on the host at
-  `host.docker.internal:8081`, context 131072, tools + reasoning). Only one server
+  `host.docker.internal:8081`, context 262144 (256K), tools + reasoning). Only one server
   runs at a time (8 GB VRAM) — see [Strata / Qwen4](#strata--qwen4-second-local-model).
 - `agents/` — eight local agents on `llamacpp/bonsai-27b`:
   scribe, junior-coder, test-writer, local-reviewer, triage, extract, explainer,
@@ -37,7 +37,7 @@ in this workspace or its subdirectories.
 
 Added 2026-12-11. The `strata` provider serves Qwen4-35B-A3B (UD-IQ4_XS) through
 Strata's OpenAI-compatible API on the host at `host.docker.internal:8081`, context
-131072 (128K), tools + reasoning (`reasoning_content`). Bonsai stays on `llamacpp`
+262144 (256K), tools + reasoning (`reasoning_content`). Bonsai stays on `llamacpp`
 at :8080. The eight local agents still run on `llamacpp/bonsai-27b` (unchanged).
 
 **One server at a time.** Bonsai (~7.4 GiB VRAM) and Strata Qwen4 (~6 GiB) cannot
@@ -50,9 +50,9 @@ Host prerequisites for Strata:
 1. Launch on **8081** (not 8080, to avoid colliding with Bonsai), single slot, with
    the browsing VRAM reserve:
    ```sh
-   strata launch --model ud-iq4_xs --family qwen4-35b-a3b --context 128k \
+   strata launch --model ud-iq4_xs --family qwen4-35b-a3b --context 256k \
      --vision cpu --parallel 1 --vram-elastic --vram-reserve-mib 1536 \
-     --port 8081 --access local
+     --port 8081 --access local --tune quick
    ```
    Read the startup log: experts must be **resident in RAM** (not SSD-streamed) and
    the engram on SSD. If it falls into low-RAM/SSD-streaming mode, drop to a lighter
