@@ -1,8 +1,8 @@
 {
   "$schema": "https://raw.githubusercontent.com/Opencode-DCP/opencode-dynamic-context-pruning/master/dcp.schema.json",
-  // Percentage-based limits scale per model. On strata/qwen4-35b (256K ctx):
-  // reminder nudges start ~92k (35%), strong compression nudges ~183k (70%).
-  // The 256K window rarely needs compaction on bounded tasks (benchmark peak
+  // Percentage-based limits scale per model. On strata/qwen4-35b (310K ctx):
+  // reminder nudges start ~111k (35%), strong compression nudges ~222k (70%).
+  // The 310K window rarely needs compaction on bounded tasks (benchmark peak
   // ~40k); DCP still prunes long sessions. Note: pruning invalidates Strata's
   // KV prefix cache from the prune point forward (re-prefill cost) — acceptable
   // at Strata's prefill speed.

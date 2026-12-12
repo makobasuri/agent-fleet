@@ -12,7 +12,7 @@ see [Bonsai (historical)](#bonsai-historical) for the old setup and why it chang
 
 - `opencode.json` — `strata` (Qwen4-35B-A3B UD-IQ4_XS) is the **workspace default
   model** and the only local provider: Strata on the host at
-  `host.docker.internal:8080`, context 262144 (256K), input 229376, output 32768,
+  `host.docker.internal:8080`, context 317440 (310K), input 284672, output 32768,
   tools + reasoning (`reasoning_content`). The `llamacpp`/Bonsai provider was
   removed. Reasoning variants `low` / `none` / `budget` are defined here and
   selected per agent via the `#variant` suffix on the model id.
@@ -99,9 +99,9 @@ Strata runs **single-slot** (`--parallel 1`). Concurrent local subagents
    ```sh
    strata launch --preset qwen4 --no-tui --restart
    ```
-   Full form (256K; add `--vram-elastic --vram-reserve-mib 1536` for browsing headroom):
+   Full form (310K; add `--vram-elastic --vram-reserve-mib 1536` for browsing headroom):
    ```sh
-   strata launch --model ud-iq4_xs --family qwen4-35b-a3b --context 256k \
+   strata launch --model ud-iq4_xs --family qwen4-35b-a3b --context 310k \
      --vision cpu --parallel 1 --port 8080 --access local --tune quick --restart
    ```
    Read the startup log: experts must be **resident in RAM** (not SSD-streamed),
@@ -119,7 +119,7 @@ Strata runs **single-slot** (`--parallel 1`). Concurrent local subagents
   again it also wants :8080, so stop Strata first.
 - Context is managed by **DCP** (`dcp.jsonc`, percentage-based, scales per model)
   — not the host config's absolute `compaction.buffer`, which would break the
-  cloud models. On 256K the 35%/70% thresholds land at ~92k/~183k. Note: DCP
+  cloud models. On 310K the 35%/70% thresholds land at ~111k/~222k. Note: DCP
   pruning invalidates Strata's KV prefix cache → a re-prefill, acceptable at
   Strata's ~9× Bonsai prefill speed.
 - Strata's MTP sidecar is separate and on by default. (Bonsai's MTP
@@ -150,7 +150,7 @@ Strata runs **single-slot** (`--parallel 1`). Concurrent local subagents
   here and in the eight local agents' `model:` lines.
 - If you change the context (`--context`), update `limit.context` here to the
   `n_ctx` the server reports at `/v1/models`, and keep `limit.input` =
-  context − output (currently 262144 − 32768 = 229376). The old config had
+  context − output (currently 317440 − 32768 = 284672). The old config had
   input + output > context, which was corrected.
 - Effective single-shot input ≈ context minus the output reserve, minus the DCP
   compaction margin. Beyond that OpenCode auto-compacts (DCP-managed).
@@ -210,6 +210,20 @@ Strata runs **single-slot** (`--parallel 1`). Concurrent local subagents
   for bounded work; for open-ended creative builds use the bare default or relax
   the verification rails.** local-heavy adds ~64–73% wall on saturated tasks with
   no quality gain. See FINDINGS "Agent guardrail probe".
+- **Effective context at 310K (n_ctx 317440):** the user raised Strata's context
+  256K→310K and a needle-in-haystack probe (direct API, bypasses DCP so the
+  prompt is never pruned; `/tmp/opencode/niah.mjs`) confirmed **9/9 retrievals
+  pass** at 157K / 262K / 313K tokens × needle depths 10% / 50% / 90% — including
+  the hardest case (needle at 90% depth in a 313K prompt). **Effective retrieval
+  context matches nominal; no lost-in-middle degradation** past 256K (better than
+  the YaRN-extrapolation caution predicted). Speed hit is modest per-token:
+  prefill throughput ~1313 tok/s @157K → ~1192 @256K → ~1155 @313K (−3.1%
+  per-token from 256K→313K, a gentle decline — no sharp KV-spill cliff). But a
+  *full* 313K prompt takes ~271 s (4.5 min) to prefill vs ~220 s @256K (+23%
+  absolute); decode is unaffected. **Caveat: NIAH tests single-needle retrieval,
+  not multi-hop reasoning or aggregation over the whole window** — usable for
+  retrieval ≠ proven for complex reasoning at 310K. Config synced to
+  `limit.context` 317440 / `limit.input` 284672 (= 317440 − 32768).
 
 ## Noise / power
 
