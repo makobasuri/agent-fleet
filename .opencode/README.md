@@ -211,18 +211,22 @@ Strata runs **single-slot** (`--parallel 1`). Concurrent local subagents
   the verification rails.** local-heavy adds ~64–73% wall on saturated tasks with
   no quality gain. See FINDINGS "Agent guardrail probe".
 - **Effective context at 310K (n_ctx 317440):** the user raised Strata's context
-  256K→310K and a needle-in-haystack probe (direct API, bypasses DCP so the
-  prompt is never pruned; `/tmp/opencode/niah.mjs`) confirmed **9/9 retrievals
-  pass** at 157K / 262K / 313K tokens × needle depths 10% / 50% / 90% — including
-  the hardest case (needle at 90% depth in a 313K prompt). **Effective retrieval
-  context matches nominal; no lost-in-middle degradation** past 256K (better than
-  the YaRN-extrapolation caution predicted). Speed hit is modest per-token:
-  prefill throughput ~1313 tok/s @157K → ~1192 @256K → ~1155 @313K (−3.1%
-  per-token from 256K→313K, a gentle decline — no sharp KV-spill cliff). But a
-  *full* 313K prompt takes ~271 s (4.5 min) to prefill vs ~220 s @256K (+23%
-  absolute); decode is unaffected. **Caveat: NIAH tests single-needle retrieval,
-  not multi-hop reasoning or aggregation over the whole window** — usable for
-  retrieval ≠ proven for complex reasoning at 310K. Config synced to
+  256K→310K. A needle-in-haystack probe (direct API, bypasses DCP so the prompt is
+  never pruned) is now integrated into model-bench as **task 06**
+  (`tasks/06-context/run-context.mjs`, configurable lengths + auto-skip beyond the
+  window). **Single-needle NIAH 9/9** and **multi-hop 6/6** (two codes spread
+  across the window, combined via sum) both pass at 128K / 256K / 310K — including
+  the hardest cases (needle at 90% depth; two facts at 20%/80% combined correctly
+  at 310K). **Effective context matches nominal for retrieval *and* two-fact
+  reasoning; no lost-in-middle degradation** past 256K (better than the
+  YaRN-extrapolation caution predicted). Speed hit is modest per-token: prefill
+  throughput ~1358 tok/s @128K → ~1214 @256K → ~1157 @310K (gentle decline, no
+  sharp KV-spill cliff). A *full* 310K prompt takes ~267 s to prefill vs ~210 s
+  @256K (+27% absolute); decode is unaffected. **Caveat: multi-hop is two-fact
+  combination, not full-document aggregation/synthesis over many facts** — still
+  n=1 per cell. 340K untested (needs a server restart); the clean 256K→310K
+  trajectory suggests it is realistic but increasing YaRN extrapolation, and the
+  marginal gain is ~zero for ~40K-peak workloads. Config synced to
   `limit.context` 317440 / `limit.input` 284672 (= 317440 − 32768).
 
 ## Noise / power
