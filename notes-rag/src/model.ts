@@ -19,11 +19,12 @@ export function defaultModelUrl(): string {
   return 'http://127.0.0.1:8080/v1';
 }
 
-// On the host and in the sandbox the model is registered by its full GGUF path.
+// Strata registers the model by its short id (see /v1/models); the old
+// llama.cpp server used the full GGUF path. RAG_MODEL_ID always wins if set.
 export function defaultModelId(): string {
   return (
     process.env.RAG_MODEL_ID ??
-    '/home/nai/git-repos/Bonsai-demo/models/bonsai25-gguf/27B/Ternary-Bonsai-2.5-27B-PTQ1_0-mtp.gguf'
+    'qwen4-35b-a3b-ud-iq4_xs'
   );
 }
 

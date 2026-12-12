@@ -4,57 +4,98 @@ This directory is the single source of truth for the local-model integration.
 Everything here lives on the host and is auto-loaded by OpenCode for any session
 in this workspace or its subdirectories.
 
+**As of 2026-12-12 the local fleet runs entirely on Strata / Qwen4-35B-A3B.**
+The Bonsai (llama.cpp) provider and its bonsai-specific agents have been retired;
+see [Bonsai (historical)](#bonsai-historical) for the old setup and why it changed.
+
 ## Files
 
-- `opencode.json` — `strata` (Qwen4-35B-A3B UD-IQ4_XS) is the **default local model**:
-  Strata on the host at `host.docker.internal:8080`, context 262144 (256K), output 32768,
-  tools + reasoning. The `llamacpp` (Ternary Bonsai 2.5 27B, context 65024, tools + vision)
-  provider is **retained temporarily** at the same :8080; removing it and repointing the
-  eight local agents is deferred to the test conversation. Only one server runs at a time
-  (8 GB VRAM) — see [Strata / Qwen4](#strata--qwen4-primary-local-model).
-- `agents/` — eight local agents on `llamacpp/bonsai-27b`:
-  scribe, junior-coder, test-writer, local-reviewer, triage, extract, explainer,
-  local-senior (senior/architect fallback for quota-out periods: decomposes work
-  into junior-coder-sized tasks with verification gates, parks subtle decisions
-  as PROVISIONAL for frontier review).
-  (Frontier agents in the same directory run on `alibaba-token-plan`, which is
-  built into the sbx OpenCode build — nothing to configure for it.)
+- `opencode.json` — `strata` (Qwen4-35B-A3B UD-IQ4_XS) is the **workspace default
+  model** and the only local provider: Strata on the host at
+  `host.docker.internal:8080`, context 262144 (256K), input 229376, output 32768,
+  tools + reasoning (`reasoning_content`). The `llamacpp`/Bonsai provider was
+  removed. Reasoning variants `low` / `none` / `budget` are defined here and
+  selected per agent via the `#variant` suffix on the model id.
+- `agents/` — **eight local agents** on `strata/qwen4-35b-a3b-ud-iq4_xs`
+  (scribe, local-coder, test-writer, local-reviewer, triage, extract, explainer,
+  local-heavy) plus **eight frontier agents** on `alibaba-token-plan` (heavy,
+  coder, worker, reviewer, explorer, chat, godot, business-plan), which is built
+  into the sbx OpenCode build — nothing to configure for it. The old `local-senior`
+  agent was discarded (its bonsai-specific decomposition machinery is unnecessary
+  now that the workspace default model is itself frontier-capable); `junior-coder`
+  was renamed `local-coder` and relaxed.
+- `dcp.jsonc` / `DCP.md` — context management (percentage-based, scales per model).
+- `commands/handoff.md`, `skills/` — workflow command and project skills.
+
+## The local fleet (Strata Qwen4-35B-A3B)
+
+| Agent | Reasoning | Role |
+|---|---|---|
+| `scribe` | `#none` | Commit messages, changelogs, docstrings, PR descriptions from diffs |
+| `explainer` | `#low` | Read-only code explanation / onboarding; no shell |
+| `triage` | `#low` | Read-only log/error triage; groups failures, ranks severity |
+| `local-reviewer` | `#low` | Read-only first-pass review of a diff / small PR |
+| `local-coder` | bare | Bounded implementation: bug fixes, small–medium features |
+| `test-writer` | bare | Unit tests for a module or small package; iterates to green |
+| `extract` | bare | Data extraction/transformation; schema-first, script-first, self-validates |
+| `local-heavy` | `#high` | Local deep-reasoning fallback (quota-out/offline/privacy); slower, unproven at frontier parity |
+
+Frontier escalation is unchanged: `worker` (qwen3.6-flash) is the first cloud
+target for bounded continuation; `coder`/`heavy` for subtle or design-heavy work.
+
+### Reasoning modes — why per-agent, and is it recommended for a local model?
+
+Yes. For a local model the cost of reasoning is **wall-time and fan noise**, not
+dollars, so trimming deliberation where quality holds is a straight win. The map
+above was gated on model-bench runs (2026-12-12, 256K ctx, n=1 per variant):
+
+- **T02 #low 100/100** (44.0 s, 747 reasoning tok) and **T02 #none 100/100**
+  (41.4 s, **0** reasoning tok): all five root causes fixed generally, tests
+  untouched. **T03 #low 100/100** (207.4 s): byte-perfect, self-validated.
+- Notably, the gratuitous `money.js` collateral rewrite that docked the bare
+  default to 98/100 (5 occurrences across models/configs) was **absent** under
+  both #low and #none — less deliberation, less "improve while I'm here"
+  rumination. Suggestive at n=1, not a proven causal effect.
+- Read-only agents (explainer/triage/local-reviewer) get `#low`: enough
+  deliberation to reason about code, without the latency of full effort.
+  `scribe` gets `#none`: mechanical writing from a diff needs no deliberation.
+- The coder agents (local-coder/test-writer/extract) stay **bare** — the
+  extensively-proven config across two full suites. `#low` is a candidate
+  upgrade for local-coder (faster, 100 vs 98, no collateral) pending repeats.
+- `local-heavy` gets `#high`: a deep-reasoning **fallback** for when the cloud
+  quota is out, you are offline, or privacy requires on-device work. The
+  reasoning-ceiling probe (model-bench tasks 04–05) found the local model is at
+  **frontier parity on hard discrete reasoning** at default effort and above —
+  bare/#medium/#high all matched cloud `qwen4-max#xhigh` (100/100); only the
+  capped `#low` broke down on long deliberation chains. So `#high` is the safe
+  "maximum deliberation" setting, not a quality necessity (bare also aced it,
+  faster). It is labeled slower (single-slot + high effort) and carries iteration
+  brakes + cloud escalation. Add, don't replace: the frontier agents stay the
+  default for hard work and parallel fan-out (local is single-slot).
+- **Keep `#low` off hard-reasoning work.** The 2,048-token cap is fine for
+  bounded/mechanical tasks (T02 #low 100/100, scribe `#none`) but truncates long
+  chains: on the hard battery #low scored 30/100 and dropped the deliverable.
+  Read-only code agents use `#low` for shorter-chain work; deep reasoning needs
+  bare+.
+
+Server honors the modes: `reasoning_effort:none` → 0 reasoning tokens;
+`low` + `reasoning_budget_tokens` → a small budget. See
+`model-bench/FINDINGS.md` ("Reasoning-mode gate" and "Reasoning-ceiling probe") for the full evidence.
+
+### Single-slot concurrency (important)
+
+Strata runs **single-slot** (`--parallel 1`). Concurrent local subagents
+**serialize** on the one server — they do not run in parallel. So:
+
+- Fan-out parallelism (many independent reads/searches at once) → use the
+  **cloud** agents (`explore`, `general`, `explorer`), which are not slot-bound.
+- Local delegation stays **sequential**; don't launch a swarm of local
+  subagents expecting throughput. One local task at a time is the sweet spot.
 
 ## Host-side prerequisites
 
-1. llama-server running from `~/git-repos/Bonsai-demo`, listening on `0.0.0.0:8080`
-   with `--jinja`, `-b 128`, `-fa`, `BONSAI_CTX=65000 BONSAI_KV4=1
-   BONSAI_MMPROJ_CPU=1 BONSAI_SPECULATIVE=0` (server reports n_ctx 65024).
-   Flash attention freed the VRAM that q4_0 KV at 65k needs; without `-fa`,
-   even 57k OOMs. Historical note: at f16/q8_0 KV the cliff was ~56000 on the
-   8 GB GPU. Operating choice (2026-12-07): no concurrent GPU-heavy apps
-   (games, compositing) while the server runs — the 65k margin is
-   intentionally thin. If other GPU load must appear, drop BONSAI_CTX
-   (e.g. 55000) first.
-2. Network policy allowing the sandbox to reach the host port:
-   `sbx policy allow network localhost:8080 --sandbox <sandbox-name>`
-
-## Strata / Qwen4 (primary local model)
-
-As of 2026-12-12, Qwen4-35B-A3B (UD-IQ4_XS) is the **workspace default** local model
-(`model` in `opencode.json`), served by Strata's OpenAI-compatible API on the host at
-`host.docker.internal:8080`, context 262144 (256K), output 32768, tools + reasoning
-(`reasoning_content`). It replaces Bonsai as the daily driver: ~107 tok/s decode vs
-Bonsai's ~39, ~9× prefill, 256K vs 65K context (see `model-bench/FINDINGS.md`).
-
-**Bonsai transition (deferred).** The `llamacpp`/Bonsai provider is kept for now so the
-eight local agents still resolve. Removing it and repointing those agents (scribe,
-junior-coder, test-writer, local-reviewer, triage, extract, explainer, local-senior) to
-`strata/qwen4-35b-a3b-ud-iq4_xs` is **deferred to the test conversation**. Until then the
-Bonsai agents will not run: the Bonsai server is stopped and Strata owns :8080. The
-frontier agents (`alibaba-token-plan`) are unaffected.
-
-**One server at a time.** Qwen4 (~6–7 GiB VRAM) and Bonsai (~7.4 GiB) cannot both fit the
-8 GB card. Both providers point at :8080; run whichever server you want to use.
-
-Host prerequisites for Strata:
-1. Launch on **8080**, single slot. Once saved as a preset (`--save-preset qwen4`), the
-   short restart is:
+1. Strata serving on **8080**, single slot. Once saved as a preset
+   (`--save-preset qwen4`), the short restart is:
    ```sh
    strata launch --preset qwen4 --no-tui --restart
    ```
@@ -63,83 +104,132 @@ Host prerequisites for Strata:
    strata launch --model ud-iq4_xs --family qwen4-35b-a3b --context 256k \
      --vision cpu --parallel 1 --port 8080 --access local --tune quick --restart
    ```
-   Read the startup log: experts must be **resident in RAM** (not SSD-streamed), engram on
-   SSD. If it falls into low-RAM/SSD-streaming mode, drop to a lighter pack
-   (`--model ud-iq3_xxs`, or Compact). `terminal/tools/strata_bench.py` benchmarks.
-2. Network policy: `sbx policy allow network localhost:8080 --sandbox my-opencode`
+   Read the startup log: experts must be **resident in RAM** (not SSD-streamed),
+   engram on SSD. If it falls into low-RAM/SSD-streaming mode, drop to a lighter
+   pack (`--model ud-iq3_xxs`, or Compact). `terminal/tools/strata_bench.py` benchmarks.
+2. Network policy allowing the sandbox to reach the host port:
+   `sbx policy allow network localhost:8080 --sandbox <sandbox-name>`
 3. Verify: `opencode models | grep strata`, then (with Strata up)
    `opencode run --model strata/qwen4-35b-a3b-ud-iq4_xs "ping"`.
 
-Notes:
-- Context is managed by **DCP** (`dcp.jsonc`, percentage-based, scales per model) — not the
-  host config's absolute `compaction.buffer`, which would break the cloud models. The
-  Strata-generated buffer was deliberately omitted here.
-- Bonsai MTP (`BONSAI_SPECULATIVE=1`) **crashes on enable** on this box (undiagnosed) — keep
-  it 0 if you run Bonsai. Strata's MTP sidecar is separate and on by default.
-- `--vram-elastic --vram-reserve-mib 1536` hands VRAM to the browser live while serving
-  (`POST /v1/vram {"reserve_mib":1536}`; reclaim full speed with `{"reserve_mib":0}`).
+## Strata operational notes
+
+- **One server at a time.** Qwen4 (~6–7 GiB VRAM) and Bonsai (~7.4 GiB) cannot
+  both fit the 8 GB card. Only Strata is configured now; if you ever run Bonsai
+  again it also wants :8080, so stop Strata first.
+- Context is managed by **DCP** (`dcp.jsonc`, percentage-based, scales per model)
+  — not the host config's absolute `compaction.buffer`, which would break the
+  cloud models. On 256K the 35%/70% thresholds land at ~92k/~183k. Note: DCP
+  pruning invalidates Strata's KV prefix cache → a re-prefill, acceptable at
+  Strata's ~9× Bonsai prefill speed.
+- Strata's MTP sidecar is separate and on by default. (Bonsai's MTP
+  `BONSAI_SPECULATIVE=1` crashed on enable on this box — historical, see below.)
+- `--vram-elastic --vram-reserve-mib 1536` hands VRAM to the browser live while
+  serving (`POST /v1/vram {"reserve_mib":1536}`; reclaim full speed with
+  `{"reserve_mib":0}`).
+- `--vision cpu` is passed at launch, but the config declares input `["text"]`
+  only — local vision is **not enabled**. Enabling it is a separate
+  probe-then-configure task (Bonsai had image input; Strata's vision path is
+  unverified here).
 - For host-side opencode (not the sandbox), use `127.0.0.1:8080` instead of
   `host.docker.internal:8080`.
 
 ## Restore after sandbox recreation
 
-1. Start the server on the host: `bonsai`
+1. Start Strata on the host: `strata launch --preset qwen4 --no-tui --restart`
+   (or the full form above), listening on `0.0.0.0:8080`.
 2. Allow the port for the new sandbox (command above; name may differ).
 3. Nothing else — this config and the agents load automatically. Verify:
-   `opencode models | grep llamacpp` then
-   `opencode run --model llamacpp/bonsai-27b "ping"`
-   For Qwen4 instead: start Strata on :8081 and allow `localhost:8081` (see above).
+   `opencode models | grep strata` then
+   `opencode run --model strata/qwen4-35b-a3b-ud-iq4_xs "ping"`.
 
 ## Gotchas
 
-- `modelID` in `opencode.json` is the full GGUF path on the host. If the model
-  file moves or is renamed, update it (or start the server with `--alias` and
-  simplify the config to match).
-- If you change `BONSAI_CTX`, update `limit.context` here to the `n_ctx` the
-  server reports at `/v1/models` (it rounds up to a 256-token boundary).
-- Effective single-shot input ≈ context minus the output reserve, minus
-  ~10% compaction margin. With `limit.output` 12288 (raised from 8192 on
-  2026-12-06 so compaction summaries can finish — the 8192 reserve caused
-  `compaction.failed` on a long benchmark run): ~46k tokens at ctx 65024
-  (~37k at the old 55040). Beyond that OpenCode auto-compacts.
-- Benchmarking: llama-server reuses the KV cache for identical prompts across
+- The model id is `qwen4-35b-a3b-ud-iq4_xs` (Strata's served id, confirmed at
+  `/v1/models`), not a GGUF path. If you repack/rename the model, update the id
+  here and in the eight local agents' `model:` lines.
+- If you change the context (`--context`), update `limit.context` here to the
+  `n_ctx` the server reports at `/v1/models`, and keep `limit.input` =
+  context − output (currently 262144 − 32768 = 229376). The old config had
+  input + output > context, which was corrected.
+- Effective single-shot input ≈ context minus the output reserve, minus the DCP
+  compaction margin. Beyond that OpenCode auto-compacts (DCP-managed).
+- Benchmarking: the server reuses the KV cache for identical prompts across
   requests. For honest timing, restart the server first or prepend a unique nonce
-  line — a cached run can look 2–3× faster than reality.
+  line — a cached run can look 2–3× faster than reality (model-bench's runner
+  nonce-prefixed prompts for this reason).
+- Reasoning variants are selected with a `#suffix` on the model id
+  (`...#low`, `...#none`). Run from inside the workspace so this config loads;
+  from elsewhere the strata provider is unavailable.
 
-## Operational notes from benchmarking (2026-12-06/07)
+## Operational notes from benchmarking
 
-- Long-horizon data work: the `extract` agent's guardrails raised bonsai's
-  T03 ceiling from "never correct bare" (0/3) to perfect solves — but
-  reliability is budget-bound: at 55k guarded 1/3 perfect; at 65k (via -fa)
-  zero crashes, 2/3 perfect deliverables, only 1/3 self-terminated inside
-  30 min. Mechanism that works: script-first working state survives
-  compaction on disk. **Routing: keep cloud escalation as the default for
-  long-horizon tasks; local-with-guardrails suits batch-tolerant work with
-  generous time budgets (45-60 min) or retry semantics.** Remaining lever:
-  MTP decode speed (crashes on enable — undiagnosed).
-- Do not loosen the iteration brakes or escalation triggers — they are the
+- **Local long-horizon work is now viable bare.** Strata Qwen4 solved the
+  extraction task (T03) perfectly **bare, self-validated, self-terminated** at
+  both 128K and 256K, and under #low — the task Bonsai never solved bare (0/3,
+  context-exhaustion + compaction crashes). The old "keep cloud escalation as
+  the default for long-horizon tasks, local-with-guardrails only for
+  batch-tolerant work" routing was a **Bonsai-era** constraint (65k ctx, ~39
+  tok/s). With 256K and ~107 tok/s, local extract handles long-horizon precision
+  directly; keep cloud escalation for subtle/design-heavy work, not merely
+  because a task is long.
+- **Do not loosen the iteration brakes or escalation triggers** — they are the
   safety net that makes escalation cheap.
-- Roster update (2026-12-07, from model-bench findings): added `worker`
-  (qwen3.6-flash) as the first cloud escalation target for bounded work —
-  it scored 100/100 on both hard benchmark tasks at ~1/9 max-tier price.
-  Local agents (extract, junior-coder, test-writer) now escalate to `worker`
-  for bounded continuation; `coder`/`heavy` stay for subtle or design-heavy
-  work. Also evidence-backed prompt edits: reviewer gained a scope-discipline
-  check (both max models made the same gratuitous helper rewrite), coder
-  gained 320px/JS-off/reduced-motion checks (recurring Qwen-family blind
-  spot), extract gained early time-budget escalation (even perfect guarded
-  runs can exceed a 30-min budget).
-- Failure modes to watch at 55k ctx: compaction summaries exceeding the
-  output reserve (crash), and wall-clock budgets (the one perfect guarded
-  run took 27.6 min of a 30-min cap).
+- Roster (2026-12-07, from model-bench): `worker` (qwen3.6-flash) is the first
+  cloud escalation target for bounded work — 100/100 on both hard tasks at ~1/9
+  max-tier price. Evidence-backed prompt edits retained: reviewer/local-reviewer
+  scope-discipline check (the recurring gratuitous helper rewrite), coder
+  320px/JS-off/reduced-motion checks (recurring Qwen-family page blind spot —
+  absent in Strata's runs, but kept as a guard).
+- **Recurring discipline trait:** the gratuitous `money.js` negative-branch
+  rewrite appeared in 5 bare-default runs across models/configs (both cloud
+  max#xhigh, bonsai 65k pass 2, strata 128K, strata 256K) but NOT under #low/#none.
+  Treat it as a stable bare-default behavioral trait; the scope-discipline rail
+  in local-coder/local-reviewer exists to catch it.
+- **Speed:** Strata ~107 tok/s decode vs Bonsai ~39, ~9× prefill, 256K vs 65K
+  context. The 256K re-run was 30% faster overall than 128K, but not a uniform
+  decode change — wall deltas track reasoning-token budgets (see FINDINGS).
+- **Reasoning ceiling (tasks 04–05):** on hard discrete reasoning the local model
+  is at frontier parity at default effort and above — bare/#medium/#high all
+  matched cloud `qwen4-max#xhigh` (100/100); the capped `#low` broke on long
+  chains (30/100 + dropped deliverable). `#high` buys no quality over bare here.
+  One `#medium` run over-deliberated anomalously (30.9k reas / 313 s vs #high's
+  9.2k / 107 s) — effort ≠ monotonic cost; replicate before trusting #medium for
+  latency-sensitive hard work. The local/cloud gap is parallelism (single-slot)
+  and unprobed agentic dimensions, not discrete-reasoning capability. See
+  FINDINGS "Reasoning-ceiling probe".
 
-## Noise / power (final tuned state)
+## Noise / power
 
-- Fan spikes come from prefill. Settled on `-ub 128` (quieter than 256/512;
-  ~11% slower heavy prefills, generation barely affected, frees VRAM).
+- Fan spikes come from prefill. Strata's `--tune quick` keeps batch intensity
+  modest; the GPU power cap below matters more than batch size for noise.
 - GPU power capped 240W → 200W via LACT on the host (persists in LACT; the
-  `nvidia-smi -pl` alternative resets on reboot). Cost: ~19% on full prefills
-  (1m44s → 2m04s on the 29k benchmark); benefit: much quieter, and the card
-  runs cooler instead of thermally throttling.
+  `nvidia-smi -pl` alternative resets on reboot). Benefit: much quieter, and the
+  card runs cooler instead of thermally throttling. Cost: ~19% on full prefills.
 - Ctx window size itself does not affect noise — it is a memory allocation.
   Noise is driven by prompt length × batch intensity × power limit.
+- (Historical Bonsai tuning: `-ub 128` was the quiet sweet spot for llama-server;
+  not applicable to Strata, which uses `--tune`.)
+
+## Bonsai (historical)
+
+The previous local model was **Ternary Bonsai 2.5 27B** (a ternary-quantized
+qwen3.8-27B derivative) served by llama.cpp from `~/git-repos/Bonsai-demo` on
+:8080, context 65024, tools + vision, via the `llamacpp/bonsai-27b` provider.
+Eight local agents ran on it (scribe, junior-coder, test-writer, local-reviewer,
+triage, extract, explainer, local-senior).
+
+**Why it was replaced:** on bounded tasks Bonsai performed at frontier level
+(page 29/30, debugging 100/100), but its gap was operational — 65k context and
+~39 tok/s made long-horizon work unreliable (T03 bare 0/3: context exhaustion,
+compaction crashes, iteration loops). Strata Qwen4 matches or beats it on every
+task (page 30/30, debugging 98–100/100, extraction 100/100 bare) with 4× the
+context and ~2.7× the decode speed. See `model-bench/FINDINGS.md` and
+`scoring/matrix.md` for the full comparison.
+
+Old Bonsai launch (kept for reference only): `bonsai` alias →
+llama-server `--jinja -b 128 -fa`, `BONSAI_CTX=65000 BONSAI_KV4=1
+BONSAI_MMPROJ_CPU=1 BONSAI_SPECULATIVE=0`. Flash attention freed the VRAM that
+q4_0 KV at 65k needs; MTP (`BONSAI_SPECULATIVE=1`) crashed on enable
+(undiagnosed). The `llamacpp` provider, the bonsai agents, and `local-senior`
+have all been removed from this directory.

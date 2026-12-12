@@ -4,13 +4,13 @@ Local RAG CLI over personal notes. **v1 is complete and verified end-to-end.**
 Remaining work: **v2 formats**, **host-side hardening**, and (optional) the
 **CLI tool from brief task 5**.
 
-Resume with: this file + the junior-coder agent. Each task below has a spec,
+Resume with: this file + the local-coder agent. Each task below has a spec,
 done-criteria, and the command that verifies it.
 
 ## What this is
 
 Indexes a notes folder, retrieves the most relevant chunks by keyword (BM25 +
-filename boost), answers with the **local bonsai-27b** model (OpenAI-compatible
+filename boost), answers with the **local Qwen4-35B (Strata)** model (OpenAI-compatible
 API), writes the answer to a file. Fully local: the notes never leave the
 machine and never go to any cloud model. No npm dependencies — Node built-ins
 only.
@@ -137,7 +137,7 @@ user decision:
 - **Task 5 CLI tool (from the brief):** which use case — git-log-to-notes
   summarizer or a repo-summarizer — before anyone drafts it.
 
-## Work plan (junior-coder-ready)
+## Work plan (local-coder-ready)
 
 Each task is small, reversible, and ends with a green `npm test`.
 
@@ -180,7 +180,7 @@ Each task is small, reversible, and ends with a green `npm test`.
 - **Spec:** From the host (no sandbox), run `./bin/rag ask "..."` against the
   real notes with the model server on `127.0.0.1:8080` (or set
   `RAG_MODEL_URL`). The model server startup command is **not documented in the
-  repo** — the user must supply it (llama.cpp server, GGUF at the path in
+  repo** — the user must supply it (Strata server, model id in
   "Environment facts").
 - **Done-criteria:** a correct answer is written to the output file from the host.
 - **Verify:** the answer file exists and is coherent; note any URL/binding
@@ -206,11 +206,11 @@ npm test            # node --experimental-strip-types --test test/*.test.ts
 
 ## Environment facts
 
-- **Model:** `Ternary-Bonsai-2.5-27B PTQ1_0mtp`, GGUF at
-  `/home/nai/git-repos/Bonsai-demo/models/bonsai25-gguf/27B/Ternary-Bonsai-2.5-27B-PTQ1_0-mtp.gguf`
-  (n_ctx 65024), served OpenAI-compatible on port 8080. Model ID stored in
-  `src/model.ts` `defaultModelId`. **The server startup command is not in the
-  repo** — the user runs it; the tool only talks to `:8080/v1`.
+- **Model:** `Qwen4-35B-A3B UD-IQ4_XS` (Strata), model id
+  `qwen4-35b-a3b-ud-iq4_xs` (n_ctx 262144), served OpenAI-compatible on port
+  8080. Model ID stored in `src/model.ts` `defaultModelId`. **The server startup
+  command is not in the repo** — the user runs it; the tool only talks to
+  `:8080/v1`.
 - **Node:** sandbox v22.23.5, host v26. No `tsc`. All `src` imports use `.ts`
   extensions (`.js` imports fail on Node 22.23.5).
 - **Sandbox tools:** `unzip` available (`/usr/bin/unzip`). **Not** available:

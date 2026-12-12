@@ -1,0 +1,21 @@
+{
+  "$schema": "https://raw.githubusercontent.com/Opencode-DCP/opencode-dynamic-context-pruning/master/dcp.schema.json",
+  // Percentage-based limits scale per model. On strata/qwen4-35b (256K ctx):
+  // reminder nudges start ~92k (35%), strong compression nudges ~183k (70%).
+  // The 256K window rarely needs compaction on bounded tasks (benchmark peak
+  // ~40k); DCP still prunes long sessions. Note: pruning invalidates Strata's
+  // KV prefix cache from the prune point forward (re-prefill cost) — acceptable
+  // at Strata's prefill speed.
+  "compress": {
+    "minContextLimit": "35%",
+    "maxContextLimit": "70%",
+    // V2 names the delegation tool `subagent`; DCP's defaults protect V1's
+    // `task`. Keep subagent reports in compression summaries — they are the
+    // controller's distilled evidence from the local-model fleet.
+    "protectedTools": ["subagent"]
+  },
+  "strategies": {
+    "deduplication": { "protectedTools": ["subagent"] },
+    "purgeErrors": { "protectedTools": ["subagent"] }
+  }
+}

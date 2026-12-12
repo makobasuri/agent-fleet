@@ -1,7 +1,7 @@
 # notes-rag
 
 A local RAG CLI over your personal notes. It indexes the corpus, retrieves the most
-relevant chunks by keyword, answers a question with the **local bonsai-27b** model,
+relevant chunks by keyword, answers a question with the **local Qwen4-35B (Strata)** model,
 and writes the answer to a file.
 
 ## Security model
@@ -40,7 +40,7 @@ npm run ask "what did I write about the 2019 tour?"
 | Variable         | Default                                                        | Purpose                                   |
 | ---------------- | -------------------------------------------------------------- | ----------------------------------------- |
 | `RAG_MODEL_URL`  | `http://host.docker.internal:8080/v1` (on the host: `127.0.0.1:8080/v1`) | Local OpenAI-compatible model server |
-| `RAG_MODEL_ID`   | the full GGUF path of bonsai-27b                              | Model name sent in the API request        |
+| `RAG_MODEL_ID`   | `qwen4-35b-a3b-ud-iq4_xs` (Strata model id)                    | Model name sent in the API request        |
 
 ## v1 scope
 

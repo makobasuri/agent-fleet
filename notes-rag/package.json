@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Local RAG CLI over personal notes. Index, retrieve by keyword, answer with the local bonsai-27b model, write the answer to a file. Notes never leave the machine.",
+  "description": "Local RAG CLI over personal notes. Index, retrieve by keyword, answer with the local Qwen4-35B model, write the answer to a file. Notes never leave the machine.",
   "scripts": {
     "index": "sh bin/rag index",
     "ask": "sh bin/rag ask",

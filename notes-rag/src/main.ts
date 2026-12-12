@@ -113,7 +113,7 @@ function usage(): void {
       '',
       'env:',
       '  RAG_MODEL_URL   local model server (default http://host.docker.internal:8080/v1)',
-      '  RAG_MODEL_ID    model id (default: local bonsai-27b GGUF path)',
+      '  RAG_MODEL_ID    model id (default: qwen4-35b-a3b-ud-iq4_xs)',
       '',
       'Local only: notes never leave this machine; the only network call is to the local model server.',
     ].join('\n')
