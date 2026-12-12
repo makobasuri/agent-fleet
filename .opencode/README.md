@@ -198,6 +198,18 @@ Strata runs **single-slot** (`--parallel 1`). Concurrent local subagents
   latency-sensitive hard work. The local/cloud gap is parallelism (single-slot)
   and unprobed agentic dimensions, not discrete-reasoning capability. See
   FINDINGS "Reasoning-ceiling probe".
+- **Agent guardrails (local-coder / local-heavy probe):** quality is preserved or
+  improved everywhere (no loss); the collateral rail coincided with local-coder
+  avoiding the money.js slip on T02 (98→100). But overhead is **task-shaped**:
+  bounded tasks amortize it (local-coder T03 was *faster* than bare via
+  script-first discipline; T02 ~1.8×), while the open-ended creative task
+  exploded — local-coder T01 ran a 49-turn Playwright self-audit, **13× slower /
+  527× reasoning** (1563 s / 96.6k reas vs bare 120 s / 185) for an equally
+  flawless 30/30 page. The iteration brakes never fired (nothing was *failing*;
+  it was over-diligence, not a failure loop). **Routing: local-coder is excellent
+  for bounded work; for open-ended creative builds use the bare default or relax
+  the verification rails.** local-heavy adds ~64–73% wall on saturated tasks with
+  no quality gain. See FINDINGS "Agent guardrail probe".
 
 ## Noise / power
 
