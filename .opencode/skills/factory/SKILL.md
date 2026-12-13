@@ -112,7 +112,9 @@ before the first run (trading-agent + model-bench already have it).
    `project`, `gate`, `ui`.
 2. Advance **one stage per step**: invoke the stage agent (subagent if permitted,
    otherwise tell the user which agent to switch to), pass it only the artifacts
-   it needs, update `state.json` + `history` when it returns, check the exit
+   it needs **plus the artifact contract** (which files the stage must produce,
+   e.g. implement → `NOTES.md`) — a brief that omits the contract loses the
+   artifact. Update `state.json` + `history` when it returns, check the exit
    condition, then proceed — or stop at a human gate.
 3. After any interruption (compaction, new session): **re-read `state.json` and
    the artifacts, resume the current stage — never restart from scratch.**
