@@ -19,8 +19,8 @@ and survives sandbox recreation.
 ## Tuning (`.opencode/dcp.jsonc`)
 
 - `compress.minContextLimit: "35%"`, `maxContextLimit: "70%"` — percentage
-  based so it scales per model. On strata/qwen4-35b (360K ctx): reminder nudges
-  ~129k, strong nudges ~258k. The 360K window rarely needs compaction on bounded
+  based so it scales per model. On strata/qwen4-35b (512K ctx): reminder nudges
+  ~183k, strong nudges ~367k. The 512K window rarely needs compaction on bounded
   tasks (benchmark peak ~40k); DCP still prunes long sessions. Defaults
   (50k/100k) were tuned for the old 65k bonsai model.
 - `protectedTools: ["subagent"]` in `compress` and both strategies — DCP's
