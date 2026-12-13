@@ -16,9 +16,9 @@ see [Bonsai (historical)](#bonsai-historical) for the old setup and why it chang
   tools + reasoning (`reasoning_content`). The `llamacpp`/Bonsai provider was
   removed. Reasoning variants `low` / `none` / `budget` are defined here and
   selected per agent via the `#variant` suffix on the model id.
-- `agents/` — **ten local agents** on `strata/qwen4-35b-a3b-ud-iq4_xs`
+- `agents/` — **eleven local agents** on `strata/qwen4-35b-a3b-ud-iq4_xs`
   (scribe, local-coder, test-writer, local-reviewer, triage, extract, explainer,
-  local-heavy, architect, ux-ui) plus **eight frontier agents** on
+  local-heavy, architect, ux-ui, factory) plus **eight frontier agents** on
   `alibaba-token-plan` (heavy, coder, worker, reviewer, explorer, chat, godot,
   business-plan), which is built into the sbx OpenCode build — nothing to configure
   for it. The old `local-senior` agent was discarded; `junior-coder` was renamed
@@ -40,6 +40,7 @@ see [Bonsai (historical)](#bonsai-historical) for the old setup and why it chang
 | `local-heavy` | `#high` | Local deep-reasoning fallback (quota-out/offline/privacy); tricky debug, refactors, multi-step analysis |
 | `architect` | `#high` | Strategic planner: complete plan + scaffold + bounded batches for local-coder; stops to request review + ask before implementation |
 | `ux-ui` | bare | UX/UI design field expert: design contract (tokens/components/flows/a11y/reference markup) for local-coder; used when there's a UI |
+| `factory` | `#high` | Factory pipeline orchestrator: drives the `@factory` skill end-to-end — spawns the six local pipeline agents one at a time, runs the deterministic gate, sole writer of `.factory/state.json`, stops at human gates; subagent permission allows only those six (no cloud) |
 
 ### The agent chain & escalation (no auto-cloud)
 

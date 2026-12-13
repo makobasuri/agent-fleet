@@ -1,7 +1,9 @@
 # Factory pipeline — PLAN
 
-**Status:** approved-in-principle (user: "fold it in, then write the PLAN and scaffold").
-Scaffold committed; implementation batches below await user go.
+**Status:** batches 0–2 **done** (2026-12-13): scaffold, shape-A pilot
+(completed SHIP round 0), `factory` orchestrator agent (loads + ping-verified +
+runner dry-run verified). Batch 3 (optional probe) pending user call on wall
+time. Pilot job archived at `trading-agent/.factory/archive/`.
 
 ## Goal
 
@@ -122,23 +124,28 @@ fleet **without modifying any agent prompt**.
 
 ## PROVISIONAL decisions (need review)
 
-- **P1 — Shape A vs B timing.** Scaffold ships shape A (runbook). Shape B
-  (`factory` orchestrator agent, local #high, `subagent: allow`) only after a
-  successful shape-A pilot. Breaks if: manual driving is so tedious the user
-  skips stages. Reviewer question: after the pilot, is automation worth a new
-  permission + coordination risk?
+- **P1 — Shape A vs B timing. RESOLVED 2026-12-13:** user ran the shape-A pilot
+  ("workflow is pretty terrible, from a users perspective. this should be
+  automated") → **shape B is GO**; `.opencode/agents/factory.md` implemented
+  (Batch 2). Shape A remains the documented fallback.
 - **P2 — No `job.sh` sole-writer script.** `state.json` is edited directly by
   the orchestrating session (single writer by convention). Breaks if: state
-  corruption ever appears. Reviewer question: revisit after pilot.
-- **P3 — Pilot target = trading-agent.** It has a documented gate
-  (`npm run check`), is a git repo, and has stub modules (fetch/score/…) needing
-  bounded work. Breaks if: no suitable bounded task exists when the pilot runs.
-- **P4 — Subagent permission granularity.** Whether `subagent: allow` can be
-  whitelisted to specific agent ids via the resource pattern (vs all-or-nothing)
-  is **unverified** — check OpenCode config schema before relying on it for
-  shape B.
+  corruption ever appears. *Pilot evidence: state.json worked cleanly across a
+  full job (intake→done).*
+- **P3 — Pilot target = trading-agent. RESOLVED:** pilot ran to completion
+  (job `trading-agent-20261213-thesis-csv`, SHIP round 0 of 2, archived). The
+  "stub modules" assumption was stale — Phase 1 is complete; task re-picked at
+  intake (thesis CSV export).
+- **P4 — Subagent permission granularity. RESOLVED:** verified against the
+  OpenCode V2 permissions docs — the `subagent` resource **is the target agent
+  ID**; ordered rules, last match wins. The `factory` agent allows exactly the
+  six local pipeline agents and denies `*` first, so cloud agents are
+  un-spawnable by config, not just convention.
 - **P5 — Probe design (Testing the pipeline below).** n=1 cells; whether a
   pipeline probe is worth its wall time is the user's call after the pilot.
+  *Pilot note: the pilot task was too easy to stress the pipeline (gate never
+  blocked, review shipped first-pass) — a probe needs harder, multi-batch
+  tasks where round-1 failure is plausible, or it only measures overhead.*
 
 ## Testing the pipeline (model-bench)
 
@@ -171,31 +178,30 @@ and when?
 
 ## Batches (ordered, for local-coder)
 
-- **Batch 0 — scaffold (this commit).** `factory/PLAN.md`,
+- **Batch 0 — scaffold (DONE, `ac70500` + `d8a0d8a` + `7220140`).** `factory/PLAN.md`,
   `factory/templates/state.json`, `factory/EXAMPLE.md`,
   `.opencode/skills/factory/SKILL.md`, `.factory/` lines in trading-agent +
-  model-bench `.gitignore`. Acceptance: state.json template parses; skill
-  frontmatter matches convention; no agent file touched. Verify:
-  `node -e "JSON.parse(require('fs').readFileSync('factory/templates/state.json','utf8')); console.log('ok')"`
-  + user review of skill/example. **Gate G1.**
-- **Batch 1 — shape-A pilot (needs user go).** Run one bounded trading-agent
-  task (e.g. a stub module exit check) end-to-end through the runbook: intake →
-  implement → gate → review → approval. Acceptance: `state.json` transitions
-  recorded with history entries; gate actually executed with evidence (exit
-  code); `REVIEW.md` has a verdict; user approves merge. Verify:
-  `cat trading-agent/.factory/state.json` + `git -C trading-agent log --oneline -5`.
-  **Gate G2: go/no-go on shape B + probe.**
-- **Batch 2 — (optional, P1) `factory` orchestrator agent.** New
-  `.opencode/agents/factory.md`: local #high, `subagent: allow` (granularity per
-  P4), prompt = "load @factory, drive one stage per step, one subagent at a time
-  with self-contained briefs, respect human gates". Acceptance: agent loads;
-  dry-run works. Verify:
-  `cd model-bench && node runner/run.mjs --task 02 --agent factory --dry-run`.
+  model-bench `.gitignore`. Two skill fixes emerged from the pilot: task-plan
+  location rule, artifact-contract-in-brief rule.
+- **Batch 1 — shape-A pilot (DONE, job closed).** Trading-agent thesis-CSV task:
+  intake → implement (`9bed138`, 4 files, no collateral) → gate GREEN round 0
+  (109/109 tests) → review SHIP (2 minor non-blocking notes, logged as
+  follow-ups `60fb6c6`) → approval (CSV committed `ab51b47`). Pilot findings:
+  ① stale task assumption caught at intake; ② plan-location gap → skill fix;
+  ③ artifact-contract gap → skill fix. State archived at
+  `trading-agent/.factory/archive/`.
+- **Batch 2 — `factory` orchestrator agent (DONE, this commit).**
+  `.opencode/agents/factory.md`: local #high; subagent allowlist = six local
+  pipeline agents, `*` denied; prompt = drive one stage per step, sole writer of
+  `state.json`, self-contained briefs with artifact contracts, runs the gate
+  itself, mandatory human gates, escalation routing per the chain, no cloud.
+  Skill driving section restructured (shape B default, shape A fallback).
 - **Batch 3 — (optional, P5) pipeline probe.** Add probe procedure to
-  model-bench (conditions/tasks/metrics above), run after user approves wall
-  time. Acceptance: results committed to `model-bench/results/`, FINDINGS
-  section added, keep/retire/scale recommendation stated. Verify:
-  `node runner/report.mjs` shows the new rows. **Gate G3: keep/retire decision.**
+  model-bench (conditions/tasks/metrics above) after user approves wall time;
+  needs harder multi-batch tasks to be informative. Acceptance: results
+  committed to `model-bench/results/`, FINDINGS section added, keep/retire/scale
+  recommendation stated. Verify: `node runner/report.mjs` shows the new rows.
+  **Gate G3: keep/retire decision.**
 
 ## Milestone gates
 

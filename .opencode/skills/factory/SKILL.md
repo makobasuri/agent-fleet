@@ -40,9 +40,12 @@ must not exceed task size.
    architect`), iteration brakes, no-auto-cloud — all remain in the agents' own
    prompts. The factory tracks rounds; agents track their own judgment. Never
    edit an agent prompt from this skill.
-8. **Subagents (only if the session's agent permits):** one at a time, each with
-   a self-contained brief (files + spec + exit checks) — subagents start fresh.
-   If subagents are denied, tell the user which agent to switch to and stop.
+8. **Subagents:** one at a time (single-slot server), each with a self-contained
+   brief (files + spec + **artifact contract** + exit checks) — subagents start
+   fresh. The `factory` agent's subagent permission allows exactly the six local
+   pipeline agents (architect, ux-ui, local-coder, local-heavy, test-writer,
+   local-reviewer) and denies everything else — cloud spawning is impossible by
+   config. DCP protects subagent reports (`protectedTools: ["subagent"]`).
 9. Never print, log, or commit secrets (`.env`, keys, tokens). Match project
    git conventions; commit verified work per project; never push unless asked.
 
@@ -106,19 +109,26 @@ One active job per project. On completion (`status: done`), optionally move the
 file to `.factory/archive/`. Add `.factory/` to the project's `.gitignore`
 before the first run (trading-agent + model-bench already have it).
 
-## Driving the pipeline (shape A: runbook)
+## Driving the pipeline
 
-1. Create `.factory/state.json` from `factory/templates/state.json`; set `id`,
-   `project`, `gate`, `ui`.
-2. Advance **one stage per step**: invoke the stage agent (subagent if permitted,
-   otherwise tell the user which agent to switch to), pass it only the artifacts
-   it needs **plus the artifact contract** (which files the stage must produce,
-   e.g. implement → `NOTES.md`) — a brief that omits the contract loses the
-   artifact. Update `state.json` + `history` when it returns, check the exit
-   condition, then proceed — or stop at a human gate.
-3. After any interruption (compaction, new session): **re-read `state.json` and
-   the artifacts, resume the current stage — never restart from scratch.**
-4. At `needs_human` or `blocked`: stop, present the summary, wait for the user.
+**Shape B (default): the `factory` agent.** The user invokes `factory` as the
+session agent; it loads this skill and drives every stage — spawning the six
+local pipeline agents (architect, ux-ui, local-coder, local-heavy, test-writer,
+local-reviewer; its subagent permission allows exactly these and nothing else)
+one at a time with self-contained briefs, running the gate itself, and acting as
+sole writer of `state.json`. Human gates stop it.
 
-A dedicated `factory` orchestrator agent (shape B) may replace step 2's manual
-driving once approved — see `factory/PLAN.md` P1.
+**Shape A (fallback): manual runbook.** In a session whose agent denies
+subagents: advance one stage per step — tell the user which agent to switch to,
+with a self-contained brief (goal, files to read, **artifact contract** — which
+files the stage must produce, e.g. implement → `NOTES.md`; exit condition,
+verification command). When the stage returns, update `state.json` + `history`,
+check the exit condition, then proceed — or stop at a human gate.
+
+Either shape:
+
+- Create `.factory/state.json` from `factory/templates/state.json` at intake;
+  set `id`, `project`, `gate`, `ui`.
+- After any interruption (compaction, new session): **re-read `state.json` and
+  the artifacts, resume the current stage — never restart from scratch.**
+- At `needs_human` or `blocked`: stop, present the summary, wait for the user.
