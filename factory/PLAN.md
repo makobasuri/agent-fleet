@@ -109,6 +109,16 @@ fleet **without modifying any agent prompt**.
   pool in OpenCode/Strata: each session gets its own fresh window, and while a
   subagent runs the parent is idle waiting, so the subagent effectively gets the
   whole server slot.
+- **D13 — Stack & check conventions live in workspace `AGENTS.md`** (loaded in
+  every session, all agents, all work — not just factory runs, and not
+  duplicated into the 10 agent prompts). Content: match existing stacks; new
+  Node work prefers TypeScript (`tsc --noEmit`) + `node:test`; every project
+  gets a `check` script (the factory gate command); eslint + typescript-eslint
+  (flat config, minimal ruleset) default for **new** Node projects only, no
+  retrofit; never assume a check command exists. The skill's gate section
+  points at it when no check script exists (propose creating one, bounded
+  task, acceptance `exit 0` on untouched repo). User-approved 2026-12-13;
+  notes-rag deliberately left untouched.
 
 ## PROVISIONAL decisions (need review)
 

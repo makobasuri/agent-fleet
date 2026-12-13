@@ -61,9 +61,11 @@ must not exceed task size.
 
 Discover from the project's `package.json` scripts / `Makefile` / `HANDOFF.md`
 (e.g. trading-agent: `npm run check`). Record verbatim in `state.json.gate`.
-If none exists → `status: blocked`, ask the user for the command. Run it with
-`bash -c "<gate>"` from the project root; capture exit code + tail of output in
-`state.json.history`.
+If none exists → follow the workspace `AGENTS.md` "Stack & check conventions":
+propose creating a `check` script (bounded task; acceptance is `exit 0` on the
+untouched repo), record it in `state.json.gate` once it exists, then proceed;
+until then `status: blocked`. Run it with `bash -c "<gate>"` from the project
+root; capture exit code + tail of output in `state.json.history`.
 
 ### Review loop (stage 5)
 
