@@ -12,7 +12,7 @@ see [Bonsai (historical)](#bonsai-historical) for the old setup and why it chang
 
 - `opencode.json` — `strata` (Qwen4-35B-A3B UD-IQ4_XS) is the **workspace default
   model** and the only local provider: Strata on the host at
-  `host.docker.internal:8080`, context 524288 (512K), input 491520, output 32768,
+  `host.docker.internal:8080`, context 368640 (360K), input 364544, output 46080,
   tools + reasoning (`reasoning_content`). The `llamacpp`/Bonsai provider was
   removed. Reasoning variants `low` / `none` / `budget` are defined here and
   selected per agent via the `#variant` suffix on the model id.
@@ -99,9 +99,9 @@ Strata runs **single-slot** (`--parallel 1`). Concurrent local subagents
    ```sh
    strata launch --preset qwen4 --no-tui --restart
    ```
-   Full form (512K; add `--vram-elastic --vram-reserve-mib 1536` for browsing headroom):
+   Full form (360K; add `--vram-elastic --vram-reserve-mib 1536` for browsing headroom):
    ```sh
-   strata launch --model ud-iq4_xs --family qwen4-35b-a3b --context 512k \
+   strata launch --model ud-iq4_xs --family qwen4-35b-a3b --context 360k \
      --vision cpu --parallel 1 --port 8080 --access local --tune quick --restart
    ```
    Read the startup log: experts must be **resident in RAM** (not SSD-streamed),
@@ -119,7 +119,7 @@ Strata runs **single-slot** (`--parallel 1`). Concurrent local subagents
   again it also wants :8080, so stop Strata first.
 - Context is managed by **DCP** (`dcp.jsonc`, percentage-based, scales per model)
   — not the host config's absolute `compaction.buffer`, which would break the
-  cloud models. On 512K the 35%/70% thresholds land at ~183k/~367k. Note: DCP
+  cloud models. On 360K the 35%/70% thresholds land at ~129k/~258k. Note: DCP
   pruning invalidates Strata's KV prefix cache → a re-prefill, acceptable at
   Strata's ~9× Bonsai prefill speed.
 - Strata's MTP sidecar is separate and on by default. (Bonsai's MTP
@@ -149,9 +149,14 @@ Strata runs **single-slot** (`--parallel 1`). Concurrent local subagents
   `/v1/models`), not a GGUF path. If you repack/rename the model, update the id
   here and in the eight local agents' `model:` lines.
 - If you change the context (`--context`), update `limit.context` here to the
-  `n_ctx` the server reports at `/v1/models`, and keep `limit.input` =
-  context − output (currently 524288 − 32768 = 491520). The old config had
-  input + output > context, which was corrected.
+  `n_ctx` the server reports at `/v1/models`. Strata's recommended bracket is
+  `input` = context − 4096 (364544) and `output` = 46080 — these are
+  **independent caps, not additive reservations**: `input` is the max prompt,
+  `output` is the per-request max generation (OpenCode sends `output − 1` as
+  max_tokens). `input + output > context` is fine; the server enforces
+  input + output ≤ context for any single request. Compaction triggers on
+  total tokens / `limit.context` (the full window), so `output` does not shift
+  the compaction threshold.
 - Effective single-shot input ≈ context minus the output reserve, minus the DCP
   compaction margin. Beyond that OpenCode auto-compacts (DCP-managed).
 - Benchmarking: the server reuses the KV cache for identical prompts across
@@ -210,8 +215,9 @@ Strata runs **single-slot** (`--parallel 1`). Concurrent local subagents
   for bounded work; for open-ended creative builds use the bare default or relax
   the verification rails.** local-heavy adds ~64–73% wall on saturated tasks with
   no quality gain. See FINDINGS "Agent guardrail probe".
-- **Effective context at 512K (n_ctx 524288):** the user raised Strata's context
-   stepwise 256K→310K→360K→512K. A needle-in-haystack probe (direct API, bypasses DCP so
+- **Effective context (probed 256K→512K; currently 360K, n_ctx 368640):** the user
+   raised Strata's context stepwise 256K→310K→360K→512K, then reverted to 360K. A
+   needle-in-haystack probe (direct API, bypasses DCP so
    the prompt is never pruned) is integrated into model-bench as **task 06**
    (`tasks/06-context/run-context.mjs`, configurable lengths + auto-skip beyond the
    window). At 310K: **NIAH 9/9** and **multi-hop 6/6** across 128K/256K/310K. At
@@ -230,8 +236,11 @@ Strata runs **single-slot** (`--parallel 1`). Concurrent local subagents
    second gratuitous `updateQuantity` reorder). **Short tasks are unaffected in
    per-token speed**; wall swings track reasoning-budget variance. **Caveat:
    multi-hop is two-fact combination, not full-document synthesis**; n=1 per cell.
-   Marginal practical gain ~zero for ~40K-peak workloads (512K is ~13× headroom).
-   Config synced to `limit.context` 524288 / `limit.input` 491520 (= 524288 − 32768).
+   Marginal practical gain ~zero for ~40K-peak workloads (360K is ~9× headroom).
+   Current config: Strata's recommended 360K bracket — `limit.context` 368640 /
+   `input` 364544 (= context − 4096) / `output` 46080 (independent caps; see Gotchas).
+   The 512K bracket was used only for that probe; reverting to 360K needs no re-run
+   (the bracket doesn't affect the bounded tasks — see FINDINGS "Full suite at 512K").
    See model-bench FINDINGS "Full suite at 512K" + "Effective-context probe".
 
 ## Noise / power
