@@ -1,0 +1,114 @@
+---
+name: Factory Pipeline
+description: Sequential pipeline runbook for multi-stage coding work on the local fleet — intake/plan, design (UX+UI), implement, deterministic gate, review, human approval. File-based state (.factory/state.json), round cap, blocking gate. Use for multi-batch features and multi-stage work; skip for one-file fixes (invoke local-coder directly). Load explicitly.
+metadata:
+  opencode/autoinvoke: false
+---
+
+# Factory pipeline
+
+A deterministic runbook that separates **workflow orchestration** (this file +
+`state.json`) from **worker roles** (the existing agents, unchanged). Adapted to
+the single-slot local Strata server: strictly sequential, no parallel subagents,
+concise artifacts, free deterministic gates before any review pass.
+
+Design rationale: `factory/PLAN.md` (workspace root). Worked example:
+`factory/EXAMPLE.md`.
+
+## When to use / escape hatch
+
+Use when the work is a **multi-batch feature or multi-stage job** (plan exists
+or is needed, several files, a gate command exists). **Skip the factory for
+one-file / one-fix tasks** — invoke `local-coder` directly. Process overhead
+must not exceed task size.
+
+## Hard rules
+
+1. **Sequential only.** One stage at a time. Never spawn parallel subagents
+   (local agents deny subagents; Strata is `--parallel 1`).
+2. **`state.json` is the single source of truth.** Stage, round, status live in
+   `<project>/.factory/state.json`, never in prose. The orchestrating session is
+   the sole writer. Update it after every stage and every transition.
+3. **Artifacts are concise:** each ≤ ~150 lines. Stage N reads only artifacts ≤ N
+   (plus the diff at review) — never full transcripts.
+4. **The gate is pure shell, no LLM.** Review never runs on red.
+5. **Round cap:** `max_rounds: 2`. Every loop back to implement increments
+   `round`; `round > max_rounds` → `status: needs_human` with a summary.
+6. **Human gates are mandatory:** after intake (user approves the plan) and
+   after review (user decides the merge). Never merge or push automatically.
+7. **Agent rails stay.** Escalation up the chain (`local-coder → local-heavy →
+   architect`), iteration brakes, no-auto-cloud — all remain in the agents' own
+   prompts. The factory tracks rounds; agents track their own judgment. Never
+   edit an agent prompt from this skill.
+8. **Subagents (only if the session's agent permits):** one at a time, each with
+   a self-contained brief (files + spec + exit checks) — subagents start fresh.
+   If subagents are denied, tell the user which agent to switch to and stop.
+9. Never print, log, or commit secrets (`.env`, keys, tokens). Match project
+   git conventions; commit verified work per project; never push unless asked.
+
+## Stages
+
+| # | Stage | Actor | Input | Output | Exit condition |
+|---|-------|-------|-------|--------|----------------|
+| 1 | **intake** | `architect` | goal + repo | `PLAN.md` (with batches); `state.json` created from template with `gate` + `ui` filled | user approves PLAN.md |
+| 2 | **design** *(conditional: `ui: true`)* | `ux-ui` | `PLAN.md` | `DESIGN.md` + reference markup | design ambiguities resolved; user can see the contract |
+| 3 | **implement** | `local-coder`, one batch at a time | `PLAN.md` batch list (+ `DESIGN.md` if present) | `NOTES.md` (what changed / pending / decisions), commits | batch done, self-checked |
+| 4 | **gate** | shell (orchestrating session runs it) | — | exit code recorded in `state.json.history` | exit 0 → review; non-zero → implement, `round++` |
+| 5 | **review** | `local-reviewer` | diff vs `PLAN.md` + `NOTES.md` | `REVIEW.md`: findings + coverage check + verdict `ship` / `fix-first` / `needs-rework` | see loop below |
+| 6 | **approval** | human | `REVIEW.md` | merge decision | user merges, or requests changes |
+
+### Gate command (set at intake)
+
+Discover from the project's `package.json` scripts / `Makefile` / `HANDOFF.md`
+(e.g. trading-agent: `npm run check`). Record verbatim in `state.json.gate`.
+If none exists → `status: blocked`, ask the user for the command. Run it with
+`bash -c "<gate>"` from the project root; capture exit code + tail of output in
+`state.json.history`.
+
+### Review loop (stage 5)
+
+- Verdict **ship** + no coverage gap → stage 6 (approval).
+- **Coverage gap** (changed behavior untested) → one `test-writer` pass:
+  writes `TESTS.md`, never modifies source; then re-run the **gate**; then
+  reviewer re-checks only the new tests. Gap persists after one pass →
+  `needs_human`. (This sub-step does not increment `round`.)
+- Verdict **fix-first** / **needs-rework** → back to implement, `round++`.
+- `round > max_rounds` → `status: needs_human` + summary of what failed each round.
+
+## State schema (`.factory/state.json`)
+
+```jsonc
+{
+  "id": "<project>-<yyyymmdd>-<slug>",   // traceability
+  "project": "<project dir name>",
+  "stage": "intake|design|implement|gate|review|approval",
+  "round": 0,                            // increments on every loop back to implement
+  "max_rounds": 2,
+  "status": "pending|running|blocked|needs_human|done",
+  "gate": "<shell command>",            // set at intake
+  "ui": false,                          // set at intake: any user-facing surface?
+  "artifacts": {
+    "plan": null, "design": null, "notes": null, "review": null, "tests": null
+  },                                    // paths, filled as produced
+  "history": []                         // [{at, stage, status, note}] appended on every transition
+}
+```
+
+One active job per project. On completion (`status: done`), optionally move the
+file to `.factory/archive/`. Add `.factory/` to the project's `.gitignore`
+before the first run (trading-agent + model-bench already have it).
+
+## Driving the pipeline (shape A: runbook)
+
+1. Create `.factory/state.json` from `factory/templates/state.json`; set `id`,
+   `project`, `gate`, `ui`.
+2. Advance **one stage per step**: invoke the stage agent (subagent if permitted,
+   otherwise tell the user which agent to switch to), pass it only the artifacts
+   it needs, update `state.json` + `history` when it returns, check the exit
+   condition, then proceed — or stop at a human gate.
+3. After any interruption (compaction, new session): **re-read `state.json` and
+   the artifacts, resume the current stage — never restart from scratch.**
+4. At `needs_human` or `blocked`: stop, present the summary, wait for the user.
+
+A dedicated `factory` orchestrator agent (shape B) may replace step 2's manual
+driving once approved — see `factory/PLAN.md` P1.
