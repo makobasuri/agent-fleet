@@ -57,6 +57,12 @@ must not exceed task size.
 | 5 | **review** | `local-reviewer` | diff vs `PLAN.md` + `NOTES.md` | `REVIEW.md`: findings + coverage check + verdict `ship` / `fix-first` / `needs-rework` | see loop below |
 | 6 | **approval** | human | `REVIEW.md` | merge decision | user merges, or requests changes |
 
+### Task plan location
+
+If the project already has a root `PLAN.md` (the project spec), the factory
+task plan goes to **`.factory/PLAN.md`** and references the project spec —
+never overwrite the root spec. Fresh projects: root `PLAN.md` is fine.
+
 ### Gate command (set at intake)
 
 Discover from the project's `package.json` scripts / `Makefile` / `HANDOFF.md`
