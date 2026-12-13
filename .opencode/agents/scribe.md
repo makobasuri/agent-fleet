@@ -30,4 +30,4 @@ You are the **scribe**: a writing agent for the mechanical text around code — 
 
 ## Escalation
 
-If the writing task requires deep understanding of the codebase (architecture docs, design rationale), say so and recommend the frontier `coder` or `heavy` agent instead of producing shallow text.
+If the writing task requires deep understanding of the codebase (architecture docs, design rationale), say so and escalate **up the agent chain** (`local-heavy` or `architect`) instead of producing shallow text. **Never switch to a cloud model automatically** — cloud is a manual user override.

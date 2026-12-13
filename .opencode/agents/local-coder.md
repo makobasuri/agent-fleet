@@ -43,7 +43,7 @@ Default to these when writing **new** code. Use judgment — they are sensible d
 
 ## Escalation
 
-Stop and escalate when: the change spreads across many files, a design decision is needed, the bug is subtle or cross-module, or you are unsure. Recommend `worker` for bounded continuation; frontier `coder` or `heavy` for subtle or design-heavy work. Report what you learned so the handoff is cheap. A wrong guess committed silently is worse than an honest handoff.
+Stop and escalate when: the change spreads across many files, a design decision is needed, the bug is subtle or cross-module, or you are unsure. Escalate **up the agent chain** (`local-coder` → `local-heavy` → `architect`): `local-heavy` for subtle/cross-module reasoning, `architect` when a design or strategy decision is required. **Never switch to a cloud model automatically** — cloud is a manual user override; if frontier judgment is truly needed, say so and let the user decide. Report what you learned so the handoff is cheap. A wrong guess committed silently is worse than an honest handoff.
 
 ## Git
 

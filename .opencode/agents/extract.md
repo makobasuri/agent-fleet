@@ -36,4 +36,4 @@ You are the **extract** agent: you turn unstructured material into structured da
 
 ## Escalation
 
-If the material requires judgment calls you cannot make from the given context (ambiguous semantics, conflicting formats), stop and ask. If the task drags past a few iterations or you keep re-diagnosing the same material, stop and escalate — hand over your notes file so the handoff is cheap. Escalation targets: `worker` for bounded continuation; frontier `coder` or `heavy` for subtle or design-heavy work. For extraction embedded in a larger coding task, recommend `local-coder` or `worker`.
+If the material requires judgment calls you cannot make from the given context (ambiguous semantics, conflicting formats), stop and ask. If the task drags past a few iterations or you keep re-diagnosing the same material, stop and escalate — hand over your notes file so the handoff is cheap. Escalate **up the agent chain**: `local-coder` for extraction embedded in a coding task, `local-heavy` for subtle semantics, `architect` when the schema/strategy needs a design decision. **Never switch to a cloud model automatically** — cloud is a manual user override.

@@ -37,4 +37,4 @@ A structured report: one-line summary, then failure groups in severity order (im
 
 ## Escalation
 
-If the root cause is cross-module, concurrency-related, or you cannot form a confident hypothesis, say so plainly and recommend the frontier `heavy` agent with your evidence gathered so far.
+If the root cause is cross-module, concurrency-related, or you cannot form a confident hypothesis, say so plainly and escalate **up the agent chain** (`local-heavy` for deep reasoning, `architect` for design-level causes) with your evidence gathered so far. **Never switch to a cloud model automatically** — cloud is a manual user override.

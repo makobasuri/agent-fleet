@@ -16,14 +16,13 @@ see [Bonsai (historical)](#bonsai-historical) for the old setup and why it chang
   tools + reasoning (`reasoning_content`). The `llamacpp`/Bonsai provider was
   removed. Reasoning variants `low` / `none` / `budget` are defined here and
   selected per agent via the `#variant` suffix on the model id.
-- `agents/` — **eight local agents** on `strata/qwen4-35b-a3b-ud-iq4_xs`
+- `agents/` — **ten local agents** on `strata/qwen4-35b-a3b-ud-iq4_xs`
   (scribe, local-coder, test-writer, local-reviewer, triage, extract, explainer,
-  local-heavy) plus **eight frontier agents** on `alibaba-token-plan` (heavy,
-  coder, worker, reviewer, explorer, chat, godot, business-plan), which is built
-  into the sbx OpenCode build — nothing to configure for it. The old `local-senior`
-  agent was discarded (its bonsai-specific decomposition machinery is unnecessary
-  now that the workspace default model is itself frontier-capable); `junior-coder`
-  was renamed `local-coder` and relaxed.
+  local-heavy, architect, ux-ui) plus **eight frontier agents** on
+  `alibaba-token-plan` (heavy, coder, worker, reviewer, explorer, chat, godot,
+  business-plan), which is built into the sbx OpenCode build — nothing to configure
+  for it. The old `local-senior` agent was discarded; `junior-coder` was renamed
+  `local-coder` and relaxed.
 - `dcp.jsonc` / `DCP.md` — context management (percentage-based, scales per model).
 - `commands/handoff.md`, `skills/` — workflow command and project skills.
 
@@ -38,10 +37,27 @@ see [Bonsai (historical)](#bonsai-historical) for the old setup and why it chang
 | `local-coder` | bare | Bounded implementation: bug fixes, small–medium features |
 | `test-writer` | bare | Unit tests for a module or small package; iterates to green |
 | `extract` | bare | Data extraction/transformation; schema-first, script-first, self-validates |
-| `local-heavy` | `#high` | Local deep-reasoning fallback (quota-out/offline/privacy); slower, unproven at frontier parity |
+| `local-heavy` | `#high` | Local deep-reasoning fallback (quota-out/offline/privacy); tricky debug, refactors, multi-step analysis |
+| `architect` | `#high` | Strategic planner: complete plan + scaffold + bounded batches for local-coder; stops to request review + ask before implementation |
+| `ux-ui` | bare | UX/UI design field expert: design contract (tokens/components/flows/a11y/reference markup) for local-coder; used when there's a UI |
 
-Frontier escalation is unchanged: `worker` (qwen3.6-flash) is the first cloud
-target for bounded continuation; `coder`/`heavy` for subtle or design-heavy work.
+### The agent chain & escalation (no auto-cloud)
+
+Capability chain (ascending): **`local-coder` → `local-heavy` → `architect`**.
+Field experts (ux-ui, test-writer, local-reviewer, triage, explainer, extract,
+scribe) consult laterally and escalate *into* the chain when out of depth.
+
+**Agents never switch to a cloud model automatically.** Escalation means handing to
+the next higher agent in the chain, whose model binding is its own (local by
+default). Running any agent on a cloud model is a **manual user override** (explicit
+`--model` / subagent model selection) — verified to override an agent's pinned
+model/variant. If a task genuinely needs frontier judgment, the agent says so and
+lets the user decide; it does not burn quota on its own.
+
+**Architect review gate:** after producing plan + scaffold + batches, the architect
+stops, requests review, and asks whether to start implementation. It never
+auto-starts or auto-hands-off. This keeps the expensive frontier (when manually
+invoked) to a single high-leverage planning pass, with free local execution after.
 
 ### Reasoning modes — why per-agent, and is it recommended for a local model?
 

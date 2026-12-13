@@ -33,4 +33,4 @@ If the directory is not a git repository, initialize it with defaults before mak
 
 ## Escalation
 
-If testing requires repo-wide changes, complex integration setups, or the failures point at subtle cross-module bugs, stop and escalate with your findings: `worker` for bounded follow-up, frontier `coder` or `heavy` for subtle cross-module work.
+If testing requires repo-wide changes, complex integration setups, or the failures point at subtle cross-module bugs, stop and escalate with your findings **up the agent chain**: `local-coder` for source fixes, `local-heavy` for subtle cross-module work, `architect` if a design decision is needed. **Never switch to a cloud model automatically** — cloud is a manual user override.
