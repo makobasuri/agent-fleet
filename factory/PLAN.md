@@ -253,6 +253,12 @@ and when?
   state write discipline (hard rule 11), GATE_CMD gate discovery, status enum,
   and `factory/scripts/render-check.mjs` in UI gates (verified against probe1
   pages: catches the +96px/+15px overflows, exit 2 without a browser).
+  **Verified by probe2 (2026-12-14):** 09 factory ran the full designed pipeline
+  for the first time (design stage, clean state.json, render-check 0 at gate,
+  SHIP) and scored 28/30 vs probe1's 23 — its +96px overflow and weak-design
+  weaknesses both gone. Residual nit: template resolution should also try the
+  skill's own base directory (probe2 fell back to the inline schema and logged
+  it, per design).
   User decides.**
 
 ## Risks + rollback
