@@ -197,8 +197,9 @@ and when?
   itself, mandatory human gates, escalation routing per the chain, no cloud.
   Skill driving section restructured (shape B default, shape A fallback).
 - **Batch 3 — (optional, P5) pipeline probe. KIT BUILT 2026-12-14; REFRAMED +
-  EXTENDED 2026-12-14 after empirical review; runs pending user wall-time
-  approval.** `model-bench/tasks/08-factory-probe/`: README with the logged
+  EXTENDED 2026-12-14 after empirical review; FULL MATRIX RUN 2026-12-14
+  (user-approved, probe1, reps 1, 6 cells, all exit 0 / checker-clean).**
+  `model-bench/tasks/08-factory-probe/`: README with the logged
   explanation (user quote, hypotheses H1–H3, metrics, procedure, budget,
   interpretation guidance), `PROMPT.md` (T01 objective + condition-neutral
   project check), `run-probe.mjs` (sequential cell runner + metrics collector).
@@ -221,7 +222,15 @@ and when?
   done, 5 sessions, gate exit 0 from run dir, review SHIP, pre-approval honored
   at both gates); token tree-sum DB-cross-checked. Quirks logged in FINDINGS
   (batch consolidation, state artifacts duplicate-key bug, minute-rounded
-  history timestamps). Full matrix still pending user wall-time approval.
+  history timestamps). **PROBE1 RESULTS 2026-12-14:** 08 router path confirmed
+  (factory 176 s ≈ local-coder 172 s, 5× input-token tax, rubric 29/27/28 —
+  parity); 09 pipeline engaged in lightweight mode (templates lookup is
+  cwd-relative → architect/ux-ui skipped; 455 s, round 1, rubric 23 vs bare 28 /
+  local-coder 25 — H1 refuted on 09); all 09 pages overflow at 320px (1/21/96px)
+  and neither gate nor code review caught it → rendering-check recommendation.
+  H2 confirmed for tokens, mixed for wall; H3 unproven (pipeline shape
+  non-deterministic across runs). Full analysis + scorecards + CDP audit
+  artifacts in model-bench FINDINGS.md and results/*/probe1-*.
   Acceptance: results committed to `model-bench/results/`,
   FINDINGS section added, keep/retire/scale recommendation stated. Verify:
   `node runner/report.mjs` shows the new rows. **Gate G3: keep/retire decision.**
@@ -234,7 +243,14 @@ and when?
   Frontier review: only if the pilot shows the runbook is confusing or stages
   stall.
 - **G3 (after Batch 3 probe):** keep / retire / scale the factory. Frontier
-  review: user decides if probe results are ambiguous.
+  review: user decides if probe results are ambiguous. **Recommendation
+  2026-12-14 (probe1): KEEP for multi-batch/hard tasks (insurance design
+  purpose; review loop + round cap functioned), do NOT scale yet, retire as
+  small-task default (router path fine, token-only tax). No quality/stability
+  advantage demonstrated on T01-scale tasks; pipeline shape non-deterministic.
+  Skill fixes queued (template cwd lookup, design-stage skip, state duplicate
+  keys, GATE_CMD discovery, status enum, rendering overflow check in UI gates).
+  User decides.**
 
 ## Risks + rollback
 
