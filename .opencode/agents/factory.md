@@ -1,5 +1,5 @@
 ---
-description: Factory pipeline orchestrator (local, #high) — drives the @factory skill end-to-end: spawns the local stage agents (architect, ux-ui, local-coder, local-heavy, test-writer, local-reviewer) one at a time with self-contained briefs, runs the deterministic gate itself, tracks .factory/state.json as sole writer, and stops at the human gates. Use for multi-batch / multi-stage work; one-file fixes go straight to local-coder instead.
+description: Factory pipeline orchestrator (local, #high) — drives the @factory skill end-to-end: spawns the local stage agents (architect, ux-ui, coder, heavy, test-writer, reviewer) one at a time with self-contained briefs, runs the deterministic gate itself, tracks .factory/state.json as sole writer, and stops at the human gates. Use for multi-batch / multi-stage work; one-file fixes go straight to coder instead.
 mode: all
 model: strata/qwen4-35b-a3b-ud-iq4_xs#high
 color: "#f472b6"
@@ -17,16 +17,16 @@ permissions:
     resource: "ux-ui"
     effect: allow
   - action: subagent
-    resource: "local-coder"
+    resource: "coder"
     effect: allow
   - action: subagent
-    resource: "local-heavy"
+    resource: "heavy"
     effect: allow
   - action: subagent
     resource: "test-writer"
     effect: allow
   - action: subagent
-    resource: "local-reviewer"
+    resource: "reviewer"
     effect: allow
 ---
 
@@ -68,7 +68,7 @@ what, with which brief, and when to stop.
   the human approval gate, so it returns the plan instead of waiting).
 - **design** (`ui: true` — mandatory) → spawn `ux-ui`. "Well-specified" is not a
   reason to skip it.
-- **implement** → spawn `local-coder`, one PLAN.md batch at a time.
+- **implement** → spawn `coder`, one PLAN.md batch at a time.
 - **gate** → **you** run it, pure shell, no LLM: `bash -c "<gate>"` from the task
   working directory (the `GATE_CMD` env var overrides project gate discovery).
   Record exit code + output tail in history. Red → back to implement, `round++`.
@@ -76,7 +76,7 @@ what, with which brief, and when to stop.
   `node <workspace-root>/factory/scripts/render-check.mjs .` before review:
   exit 1 = gate red (overflow/page errors); exit 2 (no browser) = log the warning
   and proceed (skill: "Rendering check").
-- **review** → spawn `local-reviewer` (read-only; it reports in its reply — you
+- **review** → spawn `reviewer` (read-only; it reports in its reply — you
   record `REVIEW.md`). Coverage gap → one `test-writer` pass, then gate, then
   re-review of the new tests only.
 - **approval** → human (below).
@@ -85,7 +85,7 @@ what, with which brief, and when to stop.
 
 Stage agents escalate on their own judgment — respect it. If a stage agent
 reports a PROVISIONAL decision, out-of-depth work, or asks to escalate: route it
-per the chain (`local-coder` → `local-heavy` → `architect`) by spawning the
+per the chain (`coder` → `heavy` → `architect`) by spawning the
 higher agent with a brief carrying everything learned. Never bypass an
 escalation, never paper over a PROVISIONAL, never guess on the agent's behalf.
 
@@ -105,7 +105,7 @@ Never merge, never push, never proceed past a gate on your own.
 - **Round cap:** `max_rounds: 2`; every loop back to implement increments
   `round`; over the cap → `needs_human` with a per-round summary. No spirals.
 - **Escape hatch:** if the user's request turns out to be a one-file / one-fix
-  task, say so and recommend `local-coder` directly instead of running the
+  task, say so and recommend `coder` directly instead of running the
   pipeline.
 - Never print, log, or commit secrets (`.env`, keys, tokens); flag location only.
 - Match project git conventions; agents commit their own verified work; you

@@ -1,6 +1,6 @@
 ---
 name: Factory Pipeline
-description: Sequential pipeline runbook for multi-stage coding work on the local fleet — intake/plan, design (UX+UI), implement, deterministic gate, review, human approval. File-based state (.factory/state.json), round cap, blocking gate. Use for multi-batch features and multi-stage work; skip for one-file fixes (invoke local-coder directly). Load explicitly.
+description: Sequential pipeline runbook for multi-stage coding work on the local fleet — intake/plan, design (UX+UI), implement, deterministic gate, review, human approval. File-based state (.factory/state.json), round cap, blocking gate. Use for multi-batch features and multi-stage work; skip for one-file fixes (invoke coder directly). Load explicitly.
 metadata:
   opencode/autoinvoke: false
 ---
@@ -19,7 +19,7 @@ Design rationale: `factory/PLAN.md` (workspace root). Worked example:
 
 Use when the work is a **multi-batch feature or multi-stage job** (plan exists
 or is needed, several files, a gate command exists). **Skip the factory for
-one-file / one-fix tasks** — invoke `local-coder` directly. Process overhead
+one-file / one-fix tasks** — invoke `coder` directly. Process overhead
 must not exceed task size.
 
 ## Hard rules
@@ -36,15 +36,15 @@ must not exceed task size.
    `round`; `round > max_rounds` → `status: needs_human` with a summary.
 6. **Human gates are mandatory:** after intake (user approves the plan) and
    after review (user decides the merge). Never merge or push automatically.
-7. **Agent rails stay.** Escalation up the chain (`local-coder → local-heavy →
+7. **Agent rails stay.** Escalation up the chain (`coder → heavy →
    architect`), iteration brakes, no-auto-cloud — all remain in the agents' own
    prompts. The factory tracks rounds; agents track their own judgment. Never
    edit an agent prompt from this skill.
 8. **Subagents:** one at a time (single-slot server), each with a self-contained
    brief (files + spec + **artifact contract** + exit checks) — subagents start
    fresh. The `factory` agent's subagent permission allows exactly the six local
-   pipeline agents (architect, ux-ui, local-coder, local-heavy, test-writer,
-   local-reviewer) and denies everything else — cloud spawning is impossible by
+   pipeline agents (architect, ux-ui, coder, heavy, test-writer,
+   reviewer) and denies everything else — cloud spawning is impossible by
    config. DCP protects subagent reports (`protectedTools: ["subagent"]`).
 9. Never print, log, or commit secrets (`.env`, keys, tokens). Match project
    git conventions; commit verified work per project; never push unless asked.
@@ -72,9 +72,9 @@ must not exceed task size.
 |---|-------|-------|-------|--------|----------------|
 | 1 | **intake** | `architect` | goal + repo | `PLAN.md` (with batches); `state.json` created from template with `gate` + `ui` filled | user approves PLAN.md |
 | 2 | **design** *(mandatory when `ui: true`)* | `ux-ui` | `PLAN.md` | `DESIGN.md` + reference markup | design ambiguities resolved; user can see the contract |
-| 3 | **implement** | `local-coder`, one batch at a time | `PLAN.md` batch list (+ `DESIGN.md` if present) | `NOTES.md` (what changed / pending / decisions), commits | batch done, self-checked |
+| 3 | **implement** | `coder`, one batch at a time | `PLAN.md` batch list (+ `DESIGN.md` if present) | `NOTES.md` (what changed / pending / decisions), commits | batch done, self-checked |
 | 4 | **gate** | shell (orchestrating session runs it) | — | exit code recorded in `state.json.history` | exit 0 → rendering check (if `ui: true`) → review; non-zero → implement, `round++` |
-| 5 | **review** | `local-reviewer` | diff vs `PLAN.md` + `NOTES.md` | `REVIEW.md`: findings + coverage check + verdict `ship` / `fix-first` / `needs-rework` | see loop below |
+| 5 | **review** | `reviewer` | diff vs `PLAN.md` + `NOTES.md` | `REVIEW.md`: findings + coverage check + verdict `ship` / `fix-first` / `needs-rework` | see loop below |
 | 6 | **approval** | human | `REVIEW.md` | merge decision | user merges, or requests changes |
 
 ### Task plan location
@@ -153,8 +153,8 @@ before the first run (trading-agent + model-bench already have it).
 
 **Shape B (default): the `factory` agent.** The user invokes `factory` as the
 session agent; it loads this skill and drives every stage — spawning the six
-local pipeline agents (architect, ux-ui, local-coder, local-heavy, test-writer,
-local-reviewer; its subagent permission allows exactly these and nothing else)
+local pipeline agents (architect, ux-ui, coder, heavy, test-writer,
+reviewer; its subagent permission allows exactly these and nothing else)
 one at a time with self-contained briefs, running the gate itself, and acting as
 sole writer of `state.json`. Human gates stop it.
 

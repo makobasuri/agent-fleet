@@ -17,12 +17,13 @@ see [Bonsai (historical)](#bonsai-historical) for the old setup and why it chang
   removed. Reasoning variants `low` / `none` / `budget` are defined here and
   selected per agent via the `#variant` suffix on the model id.
 - `agents/` — **eleven local agents** on `strata/qwen4-35b-a3b-ud-iq4_xs`
-  (scribe, local-coder, test-writer, local-reviewer, triage, extract, explainer,
-  local-heavy, architect, ux-ui, factory) plus **eight frontier agents** on
-  `alibaba-token-plan` (heavy, coder, worker, reviewer, explorer, chat, godot,
-  business-plan), which is built into the sbx OpenCode build — nothing to configure
+  (scribe, coder, test-writer, reviewer, triage, extract, explainer,
+  heavy, architect, ux-ui, factory) plus **eight frontier agents** on
+  `alibaba-token-plan` (qloud-heavy, qloud-coder, qloud-worker, qloud-reviewer, qloud-explorer, qloud-chat, qloud-godot,
+  qloud-business-plan), which is built into the sbx OpenCode build — nothing to configure
   for it. The old `local-senior` agent was discarded; `junior-coder` was renamed
-  `local-coder` and relaxed.
+  `coder` and relaxed. **Naming:** cloud agents carry the `qloud-` prefix; local
+  (Strata) agents are unprefixed.
 - `dcp.jsonc` / `DCP.md` — context management (percentage-based, scales per model).
 - `commands/handoff.md`, `skills/` — workflow command and project skills.
 
@@ -33,19 +34,19 @@ see [Bonsai (historical)](#bonsai-historical) for the old setup and why it chang
 | `scribe` | `#none` | Commit messages, changelogs, docstrings, PR descriptions from diffs |
 | `explainer` | `#low` | Read-only code explanation / onboarding; no shell |
 | `triage` | `#low` | Read-only log/error triage; groups failures, ranks severity |
-| `local-reviewer` | `#low` | Read-only first-pass review of a diff / small PR |
-| `local-coder` | bare | Bounded implementation: bug fixes, small–medium features |
+| `reviewer` | `#low` | Read-only first-pass review of a diff / small PR |
+| `coder` | bare | Bounded implementation: bug fixes, small–medium features |
 | `test-writer` | bare | Unit tests for a module or small package; iterates to green |
 | `extract` | bare | Data extraction/transformation; schema-first, script-first, self-validates |
-| `local-heavy` | `#high` | Local deep-reasoning fallback (quota-out/offline/privacy); tricky debug, refactors, multi-step analysis |
-| `architect` | `#high` | Strategic planner: complete plan + scaffold + bounded batches for local-coder; stops to request review + ask before implementation |
-| `ux-ui` | bare | UX/UI design field expert: design contract (tokens/components/flows/a11y/reference markup) for local-coder; used when there's a UI |
+| `heavy` | `#high` | Local deep-reasoning fallback (quota-out/offline/privacy); tricky debug, refactors, multi-step analysis |
+| `architect` | `#high` | Strategic planner: complete plan + scaffold + bounded batches for coder; stops to request review + ask before implementation |
+| `ux-ui` | bare | UX/UI design field expert: design contract (tokens/components/flows/a11y/reference markup) for coder; used when there's a UI |
 | `factory` | `#high` | Factory pipeline orchestrator: drives the `@factory` skill end-to-end — spawns the six local pipeline agents one at a time, runs the deterministic gate, sole writer of `.factory/state.json`, stops at human gates; subagent permission allows only those six (no cloud) |
 
 ### The agent chain & escalation (no auto-cloud)
 
-Capability chain (ascending): **`local-coder` → `local-heavy` → `architect`**.
-Field experts (ux-ui, test-writer, local-reviewer, triage, explainer, extract,
+Capability chain (ascending): **`coder` → `heavy` → `architect`**.
+Field experts (ux-ui, test-writer, reviewer, triage, explainer, extract,
 scribe) consult laterally and escalate *into* the chain when out of depth.
 
 **Agents never switch to a cloud model automatically.** Escalation means handing to
@@ -73,13 +74,13 @@ above was gated on model-bench runs (2026-12-12, 256K ctx, n=1 per variant):
   default to 98/100 (5 occurrences across models/configs) was **absent** under
   both #low and #none — less deliberation, less "improve while I'm here"
   rumination. Suggestive at n=1, not a proven causal effect.
-- Read-only agents (explainer/triage/local-reviewer) get `#low`: enough
+- Read-only agents (explainer/triage/reviewer) get `#low`: enough
   deliberation to reason about code, without the latency of full effort.
   `scribe` gets `#none`: mechanical writing from a diff needs no deliberation.
-- The coder agents (local-coder/test-writer/extract) stay **bare** — the
+- The coder agents (coder/test-writer/extract) stay **bare** — the
   extensively-proven config across two full suites. `#low` is a candidate
-  upgrade for local-coder (faster, 100 vs 98, no collateral) pending repeats.
-- `local-heavy` gets `#high`: a deep-reasoning **fallback** for when the cloud
+  upgrade for coder (faster, 100 vs 98, no collateral) pending repeats.
+- `heavy` gets `#high`: a deep-reasoning **fallback** for when the cloud
   quota is out, you are offline, or privacy requires on-device work. The
   reasoning-ceiling probe (model-bench tasks 04–05) found the local model is at
   **frontier parity on hard discrete reasoning** at default effort and above —
@@ -105,7 +106,7 @@ Strata runs **single-slot** (`--parallel 1`). Concurrent local subagents
 **serialize** on the one server — they do not run in parallel. So:
 
 - Fan-out parallelism (many independent reads/searches at once) → use the
-  **cloud** agents (`explore`, `general`, `explorer`), which are not slot-bound.
+  **cloud** agents (`explore`, `general`, `qloud-explorer`), which are not slot-bound.
 - Local delegation stays **sequential**; don't launch a swarm of local
   subagents expecting throughput. One local task at a time is the sweet spot.
 
@@ -197,17 +198,17 @@ Strata runs **single-slot** (`--parallel 1`). Concurrent local subagents
   because a task is long.
 - **Do not loosen the iteration brakes or escalation triggers** — they are the
   safety net that makes escalation cheap.
-- Roster (2026-12-07, from model-bench): `worker` (qwen3.6-flash) is the first
+- Roster (2026-12-07, from model-bench): `qloud-worker` (qwen3.6-flash) is the first
   cloud escalation target for bounded work — 100/100 on both hard tasks at ~1/9
-  max-tier price. Evidence-backed prompt edits retained: reviewer/local-reviewer
-  scope-discipline check (the recurring gratuitous helper rewrite), coder
+  max-tier price. Evidence-backed prompt edits retained: qloud-reviewer/reviewer
+  scope-discipline check (the recurring gratuitous helper rewrite), qloud-coder
   320px/JS-off/reduced-motion checks (recurring Qwen-family page blind spot —
   absent in Strata's runs, but kept as a guard).
 - **Recurring discipline trait:** the gratuitous `money.js` negative-branch
   rewrite appeared in 5 bare-default runs across models/configs (both cloud
   max#xhigh, bonsai 65k pass 2, strata 128K, strata 256K) but NOT under #low/#none.
   Treat it as a stable bare-default behavioral trait; the scope-discipline rail
-  in local-coder/local-reviewer exists to catch it.
+  in coder/reviewer exists to catch it.
 - **Speed:** Strata ~107 tok/s decode vs Bonsai ~39, ~9× prefill, 256K vs 65K
   context. The 256K re-run was 30% faster overall than 128K, but not a uniform
   decode change — wall deltas track reasoning-token budgets (see FINDINGS).
@@ -220,17 +221,17 @@ Strata runs **single-slot** (`--parallel 1`). Concurrent local subagents
   latency-sensitive hard work. The local/cloud gap is parallelism (single-slot)
   and unprobed agentic dimensions, not discrete-reasoning capability. See
   FINDINGS "Reasoning-ceiling probe".
-- **Agent guardrails (local-coder / local-heavy probe):** quality is preserved or
-  improved everywhere (no loss); the collateral rail coincided with local-coder
+- **Agent guardrails (coder / heavy probe):** quality is preserved or
+  improved everywhere (no loss); the collateral rail coincided with coder
   avoiding the money.js slip on T02 (98→100). But overhead is **task-shaped**:
-  bounded tasks amortize it (local-coder T03 was *faster* than bare via
+  bounded tasks amortize it (coder T03 was *faster* than bare via
   script-first discipline; T02 ~1.8×), while the open-ended creative task
-  exploded — local-coder T01 ran a 49-turn Playwright self-audit, **13× slower /
+  exploded — coder T01 ran a 49-turn Playwright self-audit, **13× slower /
   527× reasoning** (1563 s / 96.6k reas vs bare 120 s / 185) for an equally
   flawless 30/30 page. The iteration brakes never fired (nothing was *failing*;
-  it was over-diligence, not a failure loop). **Routing: local-coder is excellent
+  it was over-diligence, not a failure loop). **Routing: coder is excellent
   for bounded work; for open-ended creative builds use the bare default or relax
-  the verification rails.** local-heavy adds ~64–73% wall on saturated tasks with
+  the verification rails.** heavy adds ~64–73% wall on saturated tasks with
   no quality gain. See FINDINGS "Agent guardrail probe".
 - **Effective context (probed 256K→512K; currently 360K, n_ctx 368640):** the user
    raised Strata's context stepwise 256K→310K→360K→512K, then reverted to 360K. A
@@ -277,7 +278,7 @@ Strata runs **single-slot** (`--parallel 1`). Concurrent local subagents
 The previous local model was **Ternary Bonsai 2.5 27B** (a ternary-quantized
 qwen3.8-27B derivative) served by llama.cpp from `~/git-repos/Bonsai-demo` on
 :8080, context 65024, tools + vision, via the `llamacpp/bonsai-27b` provider.
-Eight local agents ran on it (scribe, junior-coder, test-writer, local-reviewer,
+Eight local agents ran on it (scribe, junior-coder, test-writer, reviewer,
 triage, extract, explainer, local-senior).
 
 **Why it was replaced:** on bounded tasks Bonsai performed at frontier level
