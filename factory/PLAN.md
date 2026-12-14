@@ -216,7 +216,13 @@ and when?
   (`tasks/09-multifile-probe/`) — same Emberfall scope split into three files
   with condition-neutral **pre-granted approvals** (bench mode, logged caveat),
   so the pipeline engages headlessly; smallest form of P5's "multi-batch task"
-  recommendation. Acceptance: results committed to `model-bench/results/`,
+  recommendation. **SMOKE VERIFIED 2026-12-14:** 09 bare 286 s / factory 626 s,
+  both checker-clean; factory ran the full pipeline headlessly (round 0, status
+  done, 5 sessions, gate exit 0 from run dir, review SHIP, pre-approval honored
+  at both gates); token tree-sum DB-cross-checked. Quirks logged in FINDINGS
+  (batch consolidation, state artifacts duplicate-key bug, minute-rounded
+  history timestamps). Full matrix still pending user wall-time approval.
+  Acceptance: results committed to `model-bench/results/`,
   FINDINGS section added, keep/retire/scale recommendation stated. Verify:
   `node runner/report.mjs` shows the new rows. **Gate G3: keep/retire decision.**
 
