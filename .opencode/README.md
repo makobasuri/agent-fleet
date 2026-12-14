@@ -124,7 +124,7 @@ Strata runs **single-slot** (`--parallel 1`). Concurrent local subagents
    ```
    Read the startup log: experts must be **resident in RAM** (not SSD-streamed),
    engram on SSD. If it falls into low-RAM/SSD-streaming mode, drop to a lighter
-   pack (`--model ud-iq3_xxs`, or Compact). `terminal/tools/strata_bench.py` benchmarks.
+   pack (`--model ud-iq3_xxs`, or Compact). Benchmarking lives in `model-bench/`.
 2. Network policy allowing the sandbox to reach the host port:
    `sbx policy allow network localhost:8080 --sandbox <sandbox-name>`
 3. Verify: `opencode models | grep strata`, then (with Strata up)
