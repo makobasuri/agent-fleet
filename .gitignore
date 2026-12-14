@@ -1,11 +1,4 @@
-# Independent project directories — each manages its own repo
-/fantasy-shop/
-/passive-income/
-/schatzsuche-geburtstag/
-/trading-agent/
-/model-bench/
-
-# OS / editor junk
-.DS_Store
-Thumbs.db
-*.swp
+# Track only the agent fleet + config. Everything else (projects, notes, junk) stays out.
+/*
+!/.opencode/
+!/.gitignore

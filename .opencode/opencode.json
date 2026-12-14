@@ -1,6 +1,11 @@
 {
   "$schema": "https://opencode.ai/config.json",
   "plugins": ["@tarquinen/opencode-dcp@latest"],
+  "instructions": [".opencode/AGENTS.md"],
+  "skills": [
+    "./business/.opencode/skills",
+    "./godot-dev/.opencode/skills"
+  ],
   "share": "disabled",
   "model": "strata/qwen4-35b-a3b-ud-iq4_xs",
   "providers": {
