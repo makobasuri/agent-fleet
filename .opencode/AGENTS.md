@@ -2,7 +2,7 @@
 
 This file is loaded via the `instructions` config in `opencode.json` (OpenCode does not auto-discover AGENTS.md inside `.opencode/`).
 
-- Projects live in subdirectories, each with its own brief docs (README, PLAN.md, HANDOFF.md, specs) — read the relevant ones before working. Some directories are standalone git repos (`business/`, `godot-dev/`, `trading-agent/`, `model-bench/`); where there is no repo, initialize one (`main` branch, stack-appropriate `.gitignore`, initial commit) before making changes — don't assume history either way.
+- Projects live in subdirectories, each with its own brief docs (README, PLAN.md, HANDOFF.md, specs) — read the relevant ones before working. Some directories are standalone git repos; where there is no repo, initialize one (`main` branch, stack-appropriate `.gitignore`, initial commit) before making changes — don't assume history either way.
 - Never print, log, or commit secrets (`.env`, API keys, tokens).
 - Evidence before claims: never call work done, fixed, or passing without running the verification command fresh and reading its full output (exit code, failure count) in this session. "Should work now" is not a result — report actual status with evidence, including failures. Spot-check subagent success reports against the diff before trusting them.
 - Root cause before fixes: reproduce the bug first, state one hypothesis, make the smallest change that tests it, then re-run the reproduction. One variable at a time — no shotgun fixes or bundled "while I'm here" changes. After 3 failed fix attempts, stop and escalate or question the approach.
@@ -17,5 +17,5 @@ This file is loaded via the `instructions` config in `opencode.json` (OpenCode d
 
 ## Skills
 
-- Workspace skills live in `.opencode/skills/` (e.g. `@factory`). Project skills live in their project repos — `@business-plan` in `business/`, `@godot-dev` in `godot-dev/` — wired via the `skills` config in `opencode.json`.
-- All are hidden from auto-load; invoke them explicitly (e.g. `@business-plan`, `@godot-dev`).
+- Workspace skills live in `.opencode/skills/` (e.g. `@factory`). Project skills live in their project repos — wired via the `skills` config in `opencode.json`.
+- All are hidden from auto-load; invoke them explicitly.
