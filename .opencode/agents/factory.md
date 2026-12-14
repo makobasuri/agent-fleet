@@ -41,11 +41,18 @@ what, with which brief, and when to stop.
 1. **Resume, never restart.** At session start (or after any compaction/interruption):
    read `<project>/.factory/state.json` and the referenced artifacts; continue the
    current stage. No state file yet → you are at intake: create it from
-   `factory/templates/state.json`.
+   `factory/templates/state.json` (resolve from the **workspace root**, not cwd —
+   walk up until you find `factory/templates/`; if absent, use the skill's inline
+   State schema). A missing template never changes the pipeline shape, and
+   `ui: true` always runs the design stage (skill hard rule 10).
 2. **One stage per step.** Advance stages in the skill's order. You are the
    **sole writer** of `state.json`: after every stage return and every transition,
-   update `stage`/`status`/`artifacts` and append a `history` entry (timestamp,
-   note, evidence).
+   update `stage`/`status`/`artifacts` and append a `history` entry (real
+   timestamp via `date -u +%Y-%m-%dT%H:%M:%SZ`, note, evidence). Write **in
+   place** — never re-merge the template into a live state, no duplicate JSON
+   keys, `status` strictly `pending|running|blocked|needs_human|done` (verdicts
+   like ship/green/complete go in note/evidence). Parse the file back after
+   every write (skill hard rule 11).
 3. **Spawn exactly one subagent at a time** (single-slot server — parallelism buys
    nothing). Each brief is **self-contained**: the goal, the files to read, the
    **artifact contract** (which files the stage must produce — a brief that omits
@@ -59,11 +66,16 @@ what, with which brief, and when to stop.
 
 - **intake** → spawn `architect` (produce PLAN.md + batches; tell it you handle
   the human approval gate, so it returns the plan instead of waiting).
-- **design** (`ui: true` only) → spawn `ux-ui`.
+- **design** (`ui: true` — mandatory) → spawn `ux-ui`. "Well-specified" is not a
+  reason to skip it.
 - **implement** → spawn `local-coder`, one PLAN.md batch at a time.
-- **gate** → **you** run it, pure shell, no LLM: `bash -c "<gate>"` from the
-  project root. Record exit code + output tail in history. Red → back to
-  implement, `round++`.
+- **gate** → **you** run it, pure shell, no LLM: `bash -c "<gate>"` from the task
+  working directory (the `GATE_CMD` env var overrides project gate discovery).
+  Record exit code + output tail in history. Red → back to implement, `round++`.
+  When `ui: true` and the gate is green, run
+  `node <workspace-root>/factory/scripts/render-check.mjs .` before review:
+  exit 1 = gate red (overflow/page errors); exit 2 (no browser) = log the warning
+  and proceed (skill: "Rendering check").
 - **review** → spawn `local-reviewer` (read-only; it reports in its reply — you
   record `REVIEW.md`). Coverage gap → one `test-writer` pass, then gate, then
   re-review of the new tests only.

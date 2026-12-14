@@ -48,15 +48,32 @@ must not exceed task size.
    config. DCP protects subagent reports (`protectedTools: ["subagent"]`).
 9. Never print, log, or commit secrets (`.env`, keys, tokens). Match project
    git conventions; commit verified work per project; never push unless asked.
+10. **Pipeline shape is invariant.** Templates only seed `state.json` — a missing
+    template file never changes which stages run. Resolve templates from the
+    **workspace root** (walk up from cwd until you find `factory/templates/`);
+    if truly absent, create `state.json` from the State schema below and note the
+    deviation in history. `ui: true` → the **design stage is mandatory**; "the
+    task is well-specified" is not a reason to skip it — the design contract is
+    what review checks against. Skipping design requires explicit user approval
+    recorded in history.
+11. **State write discipline.** The sole writer updates `state.json` **in place**
+    — never re-merge the template into a live state file, and never emit duplicate
+    JSON keys (duplicates silently null out earlier artifact references after
+    parsing). After every write, parse it back:
+    `node -e "JSON.parse(require('fs').readFileSync('.factory/state.json','utf8'))"`.
+    `status` is strictly `pending|running|blocked|needs_human|done` — verdicts
+    (`ship`, `green`, `complete`, `finished`) are not statuses; put them in
+    `note`/`evidence`. History timestamps are real (`date -u +%Y-%m-%dT%H:%M:%SZ`),
+    never rounded estimates.
 
 ## Stages
 
 | # | Stage | Actor | Input | Output | Exit condition |
 |---|-------|-------|-------|--------|----------------|
 | 1 | **intake** | `architect` | goal + repo | `PLAN.md` (with batches); `state.json` created from template with `gate` + `ui` filled | user approves PLAN.md |
-| 2 | **design** *(conditional: `ui: true`)* | `ux-ui` | `PLAN.md` | `DESIGN.md` + reference markup | design ambiguities resolved; user can see the contract |
+| 2 | **design** *(mandatory when `ui: true`)* | `ux-ui` | `PLAN.md` | `DESIGN.md` + reference markup | design ambiguities resolved; user can see the contract |
 | 3 | **implement** | `local-coder`, one batch at a time | `PLAN.md` batch list (+ `DESIGN.md` if present) | `NOTES.md` (what changed / pending / decisions), commits | batch done, self-checked |
-| 4 | **gate** | shell (orchestrating session runs it) | — | exit code recorded in `state.json.history` | exit 0 → review; non-zero → implement, `round++` |
+| 4 | **gate** | shell (orchestrating session runs it) | — | exit code recorded in `state.json.history` | exit 0 → rendering check (if `ui: true`) → review; non-zero → implement, `round++` |
 | 5 | **review** | `local-reviewer` | diff vs `PLAN.md` + `NOTES.md` | `REVIEW.md`: findings + coverage check + verdict `ship` / `fix-first` / `needs-rework` | see loop below |
 | 6 | **approval** | human | `REVIEW.md` | merge decision | user merges, or requests changes |
 
@@ -68,13 +85,36 @@ never overwrite the root spec. Fresh projects: root `PLAN.md` is fine.
 
 ### Gate command (set at intake)
 
-Discover from the project's `package.json` scripts / `Makefile` / `HANDOFF.md`
-(e.g. trading-agent: `npm run check`). Record verbatim in `state.json.gate`.
-If none exists → follow the workspace `AGENTS.md` "Stack & check conventions":
+Discovery order:
+
+1. **`GATE_CMD` environment variable, if set** — bench harnesses and callers
+   inject it; use it verbatim, it overrides project discovery.
+2. The project's `package.json` scripts / `Makefile` / `HANDOFF.md`
+   (e.g. trading-agent: `npm run check`).
+
+Record verbatim in `state.json.gate`. "Project root" means the **task working
+directory** — where the deliverable lives and the command's relative paths
+(`.` etc.) must resolve — not necessarily the git root. If no gate can be
+discovered → follow the workspace `AGENTS.md` "Stack & check conventions":
 propose creating a `check` script (bounded task; acceptance is `exit 0` on the
 untouched repo), record it in `state.json.gate` once it exists, then proceed;
 until then `status: blocked`. Run it with `bash -c "<gate>"` from the project
 root; capture exit code + tail of output in `state.json.history`.
+
+### Rendering check (mandatory when `ui: true`)
+
+Static checkers cannot see rendered layout — probe1 proved a gate-green,
+review-SHIP page can still overflow 96px at 320px. After the gate is green and
+before review, run:
+
+```
+node <workspace-root>/factory/scripts/render-check.mjs .
+```
+
+(from the project root; widths default to 320,1280). Exit 1 (overflow > 1px or
+page errors) counts as **gate red** → back to implement, `round++`. Exit 2 (no
+headless browser available) → record the warning in history and proceed; the
+static gate still applies. Never skip this silently when a browser is available.
 
 ### Review loop (stage 5)
 
@@ -127,8 +167,9 @@ check the exit condition, then proceed — or stop at a human gate.
 
 Either shape:
 
-- Create `.factory/state.json` from `factory/templates/state.json` at intake;
-  set `id`, `project`, `gate`, `ui`.
+- Create `.factory/state.json` from `factory/templates/state.json` at intake
+  (resolve the template from the **workspace root**, not cwd — see hard rule 10;
+  fallback: the State schema above); set `id`, `project`, `gate`, `ui`.
 - After any interruption (compaction, new session): **re-read `state.json` and
   the artifacts, resume the current stage — never restart from scratch.**
 - At `needs_human` or `blocked`: stop, present the summary, wait for the user.

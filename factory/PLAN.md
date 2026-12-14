@@ -248,8 +248,11 @@ and when?
   purpose; review loop + round cap functioned), do NOT scale yet, retire as
   small-task default (router path fine, token-only tax). No quality/stability
   advantage demonstrated on T01-scale tasks; pipeline shape non-deterministic.
-  Skill fixes queued (template cwd lookup, design-stage skip, state duplicate
-  keys, GATE_CMD discovery, status enum, rendering overflow check in UI gates).
+  Skill fixes **applied 2026-12-14**: template workspace-root resolution +
+  pipeline-shape invariance (hard rule 10), mandatory design stage for `ui:true`,
+  state write discipline (hard rule 11), GATE_CMD gate discovery, status enum,
+  and `factory/scripts/render-check.mjs` in UI gates (verified against probe1
+  pages: catches the +96px/+15px overflows, exit 2 without a browser).
   User decides.**
 
 ## Risks + rollback
