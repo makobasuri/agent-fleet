@@ -196,17 +196,28 @@ and when?
   `state.json`, self-contained briefs with artifact contracts, runs the gate
   itself, mandatory human gates, escalation routing per the chain, no cloud.
   Skill driving section restructured (shape B default, shape A fallback).
-- **Batch 3 — (optional, P5) pipeline probe. KIT BUILT 2026-12-14; runs pending
-  user wall-time approval.** `model-bench/tasks/08-factory-probe/`: README with
-  the logged explanation (user quote, hypotheses H1–H3, metrics, procedure,
-  budget, interpretation guidance), `PROMPT.md` (T01 objective verbatim +
-  condition-neutral project check), `run-probe.mjs` (sequential cell runner +
-  metrics collector: check violations, wall/tokens, factory state copy). `runner/run.mjs`
-  registers task `08`. Both dry-runs verified. User chose **T01** (not the
-  harder multi-batch tasks recommended here) — accepted; the README's
-  "insurance, not a quality lever" interpretation covers the likely outcome.
-  Acceptance: results committed to `model-bench/results/`, FINDINGS section
-  added, keep/retire/scale recommendation stated. Verify:
+- **Batch 3 — (optional, P5) pipeline probe. KIT BUILT 2026-12-14; REFRAMED +
+  EXTENDED 2026-12-14 after empirical review; runs pending user wall-time
+  approval.** `model-bench/tasks/08-factory-probe/`: README with the logged
+  explanation (user quote, hypotheses H1–H3, metrics, procedure, budget,
+  interpretation guidance), `PROMPT.md` (T01 objective + condition-neutral
+  project check), `run-probe.mjs` (sequential cell runner + metrics collector).
+  Review findings (empirical, 2026-12-14): ① headless factory on a one-file task
+  takes the D11 escape hatch → routes to local-coder, no `.factory/` state
+  (observed live, ~2 min); ② if it doesn't hatch, mandatory human gates stall it
+  at intake (no page → rubric 0); ③ parent-session token counters exclude
+  subagent work (verified via `session_v2.parent_id`); ④ the runner's explicit
+  `--model` overrides agent pins (factory ran base, not `#high`). Fixes applied:
+  08 reframed as **factory-as-router** (escape hatch / intake stall are
+  first-class results); runner now sums the **session tree** for tokens
+  (`tokensSelf` + `sessionTreeSize` kept); ledger carries all four token
+  families; wrapper generalized (`--task 08|09`); full task names accepted by
+  the runner (latent wrapper→runner bug caught by smoke). **New: probe 09**
+  (`tasks/09-multifile-probe/`) — same Emberfall scope split into three files
+  with condition-neutral **pre-granted approvals** (bench mode, logged caveat),
+  so the pipeline engages headlessly; smallest form of P5's "multi-batch task"
+  recommendation. Acceptance: results committed to `model-bench/results/`,
+  FINDINGS section added, keep/retire/scale recommendation stated. Verify:
   `node runner/report.mjs` shows the new rows. **Gate G3: keep/retire decision.**
 
 ## Milestone gates
