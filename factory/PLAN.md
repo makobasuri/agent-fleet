@@ -196,12 +196,18 @@ and when?
   `state.json`, self-contained briefs with artifact contracts, runs the gate
   itself, mandatory human gates, escalation routing per the chain, no cloud.
   Skill driving section restructured (shape B default, shape A fallback).
-- **Batch 3 — (optional, P5) pipeline probe.** Add probe procedure to
-  model-bench (conditions/tasks/metrics above) after user approves wall time;
-  needs harder multi-batch tasks to be informative. Acceptance: results
-  committed to `model-bench/results/`, FINDINGS section added, keep/retire/scale
-  recommendation stated. Verify: `node runner/report.mjs` shows the new rows.
-  **Gate G3: keep/retire decision.**
+- **Batch 3 — (optional, P5) pipeline probe. KIT BUILT 2026-12-14; runs pending
+  user wall-time approval.** `model-bench/tasks/08-factory-probe/`: README with
+  the logged explanation (user quote, hypotheses H1–H3, metrics, procedure,
+  budget, interpretation guidance), `PROMPT.md` (T01 objective verbatim +
+  condition-neutral project check), `run-probe.mjs` (sequential cell runner +
+  metrics collector: check violations, wall/tokens, factory state copy). `runner/run.mjs`
+  registers task `08`. Both dry-runs verified. User chose **T01** (not the
+  harder multi-batch tasks recommended here) — accepted; the README's
+  "insurance, not a quality lever" interpretation covers the likely outcome.
+  Acceptance: results committed to `model-bench/results/`, FINDINGS section
+  added, keep/retire/scale recommendation stated. Verify:
+  `node runner/report.mjs` shows the new rows. **Gate G3: keep/retire decision.**
 
 ## Milestone gates
 
