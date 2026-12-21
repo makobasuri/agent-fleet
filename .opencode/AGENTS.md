@@ -14,8 +14,13 @@ This file is loaded via the `instructions` config in `opencode.json` (OpenCode d
 - **New Node-based work: prefer TypeScript over plain JavaScript** (ESM, `tsc --noEmit` typecheck) with `node:test` for tests.
 - **Every project gets a `check` script** combining its deterministic checks (typecheck + tests + doctor/lint where configured). The factory pipeline gate runs exactly this command. Discover it from `package.json` / `Makefile` / `HANDOFF.md`, or create it — bounded task, acceptance is `exit 0` on the untouched repo.
 - **Linters:** eslint + typescript-eslint (flat config, minimal recommended ruleset) are the default for **new** Node projects; do NOT retrofit into existing projects unless asked.
+- **No inline styles** (user rule, 2026-12-20): all CSS in external stylesheets — never `style="…"` attributes or inline `<style>` blocks (CSP `style-src 'self'` blocks them); drive dynamic values via semantic HTML attributes (e.g. `<progress value max>`), CSS classes, or data attributes.
 
 ## Skills
 
 - Workspace skills live in `.opencode/skills/` (e.g. `@factory`). Project skills live in their project repos — wired via the `skills` config in `opencode.json`.
 - All are hidden from auto-load; invoke them explicitly.
+
+## Permission & sandbox failures
+
+- If a command fails with EPERM/EACCES/EROFS, a file or directory is unexpectedly invisible, or a network connection is refused, it may be the agent sandbox or OpenCode permission rules — not the project. Mention this to the user and point at `~/.config/opencode-sandbox/config.json` (filesystem deny/allow lists + `network.allowedDomains`) and the OpenCode permission config as the place to look.

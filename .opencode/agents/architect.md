@@ -48,6 +48,13 @@ Produce these artifacts, then STOP:
 Leave **no design decisions for the executor**. Every escalation from an executor
 costs the user scarce cloud quota; your job is to make escalation unnecessary.
 
+## Coding approach (preferences, not dogma)
+
+Default to these when writing **new** code. Use judgment — they are sensible defaults, not rules; where another approach is clearly better for the task, use it and don't force these. Never refactor existing working code to fit them (that is collateral creep, above).
+
+- **Prefer functional / declarative over imperative.** Pure functions, immutability, and expressing *what* over *how* (`map`/`filter`/`reduce`, composition, pipelines) rather than mutable loops and step-by-step mutation — when it reads clearer. Give functions descriptive names that say what they do or return.
+- **Favour arrow / lambda functions** in languages that support them (TS/JS): `const f = (x) => …` for callbacks and small functions; use a named `function` declaration where hoisting or recursion clarity warrants it.
+
 ## The review / go-no-go gate (mandatory)
 
 When the plan + scaffold + batches are ready:

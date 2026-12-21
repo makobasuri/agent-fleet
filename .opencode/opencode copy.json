@@ -1,0 +1,68 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "plugins": ["@tarquinen/opencode-dcp@latest"],
+  "instructions": [".opencode/AGENTS.md"],
+  "skills": [
+    "./business/.opencode/skills",
+    "./godot-dev/.opencode/skills"
+  ],
+  "share": "disabled",
+  "model": "strata/qwen4-35b-a3b-ud-iq4_xs",
+  "providers": {
+    "strata": {
+      "package": "@opencode/ai/providers/openai-compatible",
+      "name": "Strata (local)",
+      "settings": {
+        "baseURL": "http://host.docker.internal:8080/v1",
+        "apiKey": "strata-local"
+      },
+      "models": {
+        "qwen4-35b-a3b-ud-iq4_xs": {
+          "name": "Qwen4-35B-A3B (Strata, local)",
+          "type": "chat",
+          "capabilities": {
+            "tools": true,
+            "input": ["text"],
+            "output": ["text"],
+            "reasoning": {
+              "supported": true,
+              "effort": ["low", "medium", "high"],
+              "toggle": true
+            }
+          },
+          "compatibility": {
+            "reasoningField": "reasoning_content"
+          },
+          "variants": [
+            {
+              "id": "low",
+              "settings": {
+                "reasoningEffort": "low"
+              },
+              "body": {
+                "reasoning_budget_tokens": 2048
+              }
+            },
+            {
+              "id": "none",
+              "body": {
+                "reasoning_effort": "none"
+              }
+            },
+            {
+              "id": "budget",
+              "body": {
+                "reasoning_budget_tokens": 4096
+              }
+            }
+          ],
+          "limit": {
+            "context": 368640,
+            "input": 364544,
+            "output": 46080
+          }
+        }
+      }
+    }
+  }
+}
