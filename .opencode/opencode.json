@@ -2,6 +2,9 @@
   "$schema": "https://opencode.ai/config.json",
   "plugins": ["@tarquinen/opencode-dcp@latest"],
   "instructions": [".opencode/AGENTS.md"],
+  "permissions": [
+    { "action": "question", "resource": "*", "effect": "allow" }
+  ],
   "skills": [
     "./business/.opencode/skills",
     "./godot-dev/.opencode/skills"
@@ -13,7 +16,7 @@
       "package": "@opencode/ai/providers/openai-compatible",
       "name": "Strata (local)",
       "settings": {
-        "baseURL": "http://host.docker.internal:8080/v1",
+        "baseURL": "http://127.0.0.1:8080/v1",
         "apiKey": "strata-local"
       },
       "models": {

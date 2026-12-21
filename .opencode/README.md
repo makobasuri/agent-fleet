@@ -34,7 +34,7 @@ see [Bonsai (historical)](#bonsai-historical) for the old setup and why it chang
 | `scribe` | `#none` | Commit messages, changelogs, docstrings, PR descriptions from diffs |
 | `explainer` | `#low` | Read-only code explanation / onboarding; no shell |
 | `triage` | `#low` | Read-only log/error triage; groups failures, ranks severity |
-| `reviewer` | `#low` | Read-only first-pass review of a diff / small PR |
+| `reviewer` | `#low` | Read-only first-pass review of a diff / small PR; shell pre-approved for read-only inspection (git + file metadata), `.md` notes/handoffs writable prompt-free, web denied |
 | `coder` | bare | Bounded implementation: bug fixes, small–medium features |
 | `test-writer` | bare | Unit tests for a module or small package; iterates to green |
 | `extract` | bare | Data extraction/transformation; schema-first, script-first, self-validates |
